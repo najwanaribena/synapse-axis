@@ -1,8 +1,9 @@
 import { nameOf, type Task } from "@/shared";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { addDays, daysBetween, formatDate, today } from "@/lib/dates";
 import { useMedia } from "@/lib/useMedia";
+import { clashesOf } from "@/state/clashes";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
 import { Empty } from "../Page";
@@ -12,9 +13,9 @@ import { NewGroup } from "./NewTask";
 
 const DAY = 22, HEAD = 52;
 const startOf = (t: Task) => t.start || t.due, endOf = (t: Task) => t.due || t.start;
-interface RowData { task: Task; hue: string; group?: { total: number; done: number; open: boolean } }
+interface RowData { task: Task; hue: string; /** Jadwalnya bentrok. Untuk kelompok: ada tugas di dalamnya yang bentrok. */ clash?: boolean; group?: { total: number; done: number; open: boolean } }
 
-function Bar({ task, hue, group, from, top, height }: RowData & { from: string; top: number; height: number }) {
+function Bar({ task, hue, group, clash, from, top, height }: RowData & { from: string; top: number; height: number }) {
   const { send, openTask } = useWorkspace();
   const [shift, setShift] = useState(0);
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
@@ -28,11 +29,11 @@ function Bar({ task, hue, group, from, top, height }: RowData & { from: string; 
   return (
     <button type="button" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => finish(true)} onPointerCancel={() => { finish(false); drag.current = null; }} onKeyDown={onKeyDown}
       onClick={() => { const moved = drag.current?.moved; drag.current = null; if (!moved) openTask(task.id); }}
-      aria-label={`${task.title}, ${formatDate(startOf(task))} sampai ${formatDate(endOf(task))}, ${group ? `${group.done} dari ${group.total} tugas selesai` : statusMeta[task.status].label}${late ? ", lewat tenggat" : ""}`}
-      className={`hue-fill absolute z-2 flex cursor-grab items-center rounded-full text-left text-xs font-medium whitespace-nowrap text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing ${hue} ${late ? "ring-2 ring-destructive" : ""}`}
+      aria-label={`${task.title}, ${formatDate(startOf(task))} sampai ${formatDate(endOf(task))}, ${group ? `${group.done} dari ${group.total} tugas selesai` : statusMeta[task.status].label}${late ? ", lewat tenggat" : ""}${clash && !group ? ", jadwalnya bentrok" : ""}`}
+      className={`hue-fill absolute z-2 flex cursor-grab items-center rounded-full text-left text-xs font-medium whitespace-nowrap text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring active:cursor-grabbing ${hue} ${late ? "ring-2 ring-destructive" : clash && !group ? "ring-2 ring-[#ee9a16]" : ""}`}
       style={{ left: daysBetween(from, startOf(task)) * DAY + 2 + shift, top, width, height }}>
-      <span aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-[var(--hue)] opacity-40" style={{ width: `${share}%` }} />
-      <span className="sticky left-0 z-1 max-w-full truncate px-3">{group ? `${group.done} dari ${group.total} selesai` : task.title}</span>
+      <span aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-[var(--hue)] opacity-40 dark:opacity-30" style={{ width: `${share}%` }} />
+      <span className="sticky left-0 z-1 max-w-full truncate px-3">{clash && !group && <TriangleAlert aria-hidden className="mr-1 inline size-3.5 align-[-0.15em]" />}{group ? `${group.done} dari ${group.total} selesai` : task.title}</span>
     </button>
   );
 }
@@ -45,13 +46,14 @@ export function Roadmap({ tasks, filtered }: { tasks: Task[]; filtered: boolean 
   const roomy = useMedia("(min-width: 768px)"), ROW = roomy ? 48 : 52;
   const now = today(), groups = groupsOf(project).filter((g) => startOf(g));
   const inOrder = (list: Task[]) => list.filter(startOf).sort((a, b) => startOf(a).localeCompare(startOf(b)));
+  const shown = new Set(tasks.map((t) => t.id)), clashes = clashesOf(project).filter((c) => c.tasks.some((t) => shown.has(t.id))), clashing = new Set(clashes.flatMap((c) => c.tasks.map((t) => t.id)));
   const rows: RowData[] = groups.flatMap((g) => {
     const inside = tasks.filter((t) => t.epicId === g.id), hue = `hue-${g.hue ?? "abu"}`, open = opened.includes(g.id);
     if (filtered && inside.length === 0) return [];
-    return [{ task: g, hue, group: { total: inside.length, done: inside.filter((t) => t.status === "selesai").length, open } }, ...(open ? inOrder(inside).map((task) => ({ task, hue })) : [])];
+    return [{ task: g, hue, clash: inside.some((t) => clashing.has(t.id)), group: { total: inside.length, done: inside.filter((t) => t.status === "selesai").length, open } }, ...(open ? inOrder(inside).map((task) => ({ task, hue, clash: clashing.has(task.id) })) : [])];
   });
   const loose = inOrder(tasks.filter((t) => !groups.some((g) => g.id === t.epicId)));
-  rows.push(...loose.map((task) => ({ task, hue: "hue-abu" })));
+  rows.push(...loose.map((task) => ({ task, hue: "hue-abu", clash: clashing.has(task.id) })));
   const undated = tasks.filter((t) => !startOf(t));
   const dated = tasks.filter(startOf);
   const first = [now, ...groups.map(startOf), ...dated.map(startOf)].sort()[0], lastDay = [now, ...groups.map(endOf), ...dated.map(endOf)].sort().at(-1)!;
@@ -59,17 +61,21 @@ export function Roadmap({ tasks, filtered }: { tasks: Task[]; filtered: boolean 
   const weeks = Math.min(80, Math.max(9, Math.ceil((daysBetween(from, lastDay) + 10) / 7)));
   const todayX = (daysBetween(from, now) + 0.5) * DAY;
   useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = Math.max(0, todayX - el.clientWidth * 0.3); }, []);
-  const clashes = tasks.filter((t) => t.status !== "selesai" && startOf(t) && t.dependsOn.some((id) => { const before = project.tasks.find((x) => x.id === id); return before && endOf(before) && before.status !== "selesai" && endOf(before) > startOf(t); }));
   if (rows.length === 0 && filtered) return null;
   return (
     <div>
-      {clashes.length > 0 && <div role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-tag-red px-4 py-3 text-sm text-tag-red-ink"><p className="min-w-0 flex-1">{clashes.length === 1 ? `"${clashes[0].title}" dimulai sebelum tugas yang ditunggunya selesai.` : `${clashes.length} tugas dimulai sebelum tugas yang ditunggunya selesai.`}</p><Button variant="outline" size="sm" className="text-foreground" onClick={() => openTask(clashes[0].id)}>Buka tugas</Button></div>}
+      {clashes.length > 0 && (
+        <details open={roomy && clashes.length < 3} className="hue-kuning hue-fill group mb-4 rounded-2xl text-sm">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><TriangleAlert aria-hidden className="size-4 shrink-0" /><span role="status" className="flex-1">{clashes.length} jadwal bentrok</span><ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" /></summary>
+          <ul className="px-4 pb-3">{clashes.map((c) => <li key={c.id} className="flex items-center gap-3 py-1"><p className="min-w-0 flex-1 text-pretty">{c.text}</p><Button variant="outline" size="sm" aria-label={`Atur ${c.tasks[0].title}`} onClick={() => openTask(c.tasks[0].id)}>Atur</Button></li>)}</ul>
+        </details>
+      )}
       {rows.length === 0 && <Empty title="Belum ada jadwal" text="Buat kelompok seperti Publikasi atau Sponsor, lalu tentukan kapan mulai dan selesai."><NewGroup /></Empty>}
       {rows.length > 0 && <div className="tile flex overflow-hidden">
         <ul aria-label="Kelompok dan tugas" className="w-32 shrink-0 border-r text-sm sm:w-60" style={{ paddingTop: HEAD }}>
-          {rows.map(({ task, group }) => (
+          {rows.map(({ task, group, clash }) => (
             <li key={task.id} className="border-t" style={{ height: ROW }}>
-              {group ? <button type="button" aria-expanded={group.open} onClick={() => setOpened(group.open ? opened.filter((x) => x !== task.id) : [...opened, task.id])} className="flex size-full items-center gap-1.5 px-2 text-left font-semibold outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-3"><ChevronRight aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform ${group.open ? "rotate-90" : ""}`} /><span className="line-clamp-2 leading-tight">{task.title}</span></button>
+              {group ? <button type="button" aria-expanded={group.open} onClick={() => setOpened(group.open ? opened.filter((x) => x !== task.id) : [...opened, task.id])} className="flex size-full items-center gap-1 px-1.5 text-left font-semibold sm:gap-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-3"><ChevronRight aria-hidden className={`size-4 shrink-0 text-muted-foreground transition-transform ${group.open ? "rotate-90" : ""}`} /><span className={`line-clamp-2 min-w-0 flex-1 leading-tight ${clash ? "max-sm:text-[0.7rem]" : ""}`}>{task.title}</span>{clash && <TriangleAlert aria-label="Ada jadwal bentrok" className="size-3.5 sm:size-4 shrink-0 text-[#b36b00] dark:text-[#ffc163]" />}</button>
                 : <button type="button" onClick={() => openTask(task.id)} className="flex size-full items-center gap-2 pr-2 pl-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset sm:pl-8"><span className="line-clamp-2 min-w-0 flex-1 leading-tight max-sm:text-xs">{task.title}</span><span className="max-sm:hidden" title={nameOf(project, task.owner)}><ActorAvatar project={project} id={task.owner} /></span></button>}
             </li>
           ))}
