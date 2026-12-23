@@ -136,7 +136,7 @@ export function Round({ slices, hole }: { slices: Slice[]; hole?: boolean }) {
 export const Dot = ({ color }: { color: string }) => <span aria-hidden className={`chart-ball solid ${color} size-3.5 shrink-0`} />;
 
 /** Beberapa garis persen dari waktu ke waktu. Ujungnya memakai ikon supaya garisnya dikenali tanpa melihat warna. */
-export function Lines({ labels, series }: { labels: string[]; series: { id: string; name: string; icon: string; color: string; values: number[] }[] }) {
+export function Lines({ labels, series }: { labels: string[]; series: { id: string; name: string; icon: ReactNode; color: string; values: number[] }[] }) {
   const [at, setAt] = useState<number | null>(null), last = labels.length - 1, x = (i: number) => (i / Math.max(1, last)) * 100;
   // Ikon yang berdekatan digeser sedikit supaya tidak bertumpuk.
   const ends = series.map((s) => ({ ...s, y: 100 - s.values[last] })).sort((a, b) => a.y - b.y);

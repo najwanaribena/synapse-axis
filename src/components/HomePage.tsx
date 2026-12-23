@@ -1,3 +1,4 @@
+import { ProjectCover } from "./Emblem";
 import { activeSprint, isActive, nameOf } from "@/shared";
 import { ArrowRight, Check } from "lucide-react";
 import { daysBetween, formatDate, timeAgo, today } from "@/lib/dates";
@@ -51,6 +52,7 @@ export function HomePage({ onView }: { onView: (id: string) => void }) {
   );
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-8 md:pt-8">
+      <ProjectCover id={project.id} className="mb-4 rounded-[1.5rem] border" />
       <section aria-label="Minta bantuan agent" className="tint-blue relative isolate rounded-[1.5rem] border border-[color-mix(in_oklab,var(--tint),var(--dot)_18%)] px-4 pt-6 pb-4 shadow-[0_4px_0_color-mix(in_oklab,var(--tint),var(--dot)_24%)] sm:px-6 sm:pb-6">
         <span aria-hidden className="tint-blue absolute inset-0 -z-1 overflow-hidden rounded-[1.5rem] before:absolute before:inset-0 before:bg-[var(--dot)] before:opacity-20 before:[mask:url(/dither/card.webp)_100%_0/720px_510px_no-repeat]" />
         <div className="flex items-end justify-between gap-4">

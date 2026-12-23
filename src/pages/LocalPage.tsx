@@ -1,3 +1,5 @@
+import { clearPictures } from "@/state/pictures";
+import { Emblem } from "@/components/Emblem";
 import type { Command } from "@/shared";
 import { Eye, LogOut, Plus, RotateCcw, Settings } from "lucide-react";
 import { Fragment, useCallback, useMemo, useState, useSyncExternalStore } from "react";
@@ -46,7 +48,7 @@ function Local({ id, view, user, store }: { id: string; view?: string; user: Use
     { id: "orang", label: "Anggota", Icon: groupIcons.people, panel: <OrgPeople user={user} actor={me.id} org={org} /> },
   ] } };
   const projects = listLocal(user);
-  const confirm = () => { if (asking === "reset") { store.reset(); toast.success("Data contoh sudah kembali seperti semula"); } else { removeLocal(user, id); toast("Project dihapus"); navigate(`/app/${org.id}`); } };
+  const confirm = () => { if (asking === "reset") { store.reset(); clearPictures(user, "project", id); toast.success("Data contoh sudah kembali seperti semula"); } else { removeLocal(user, id); toast("Project dihapus"); navigate(`/app/${org.id}`); } };
   // Satu orang bisa mencoba peran lain, supaya beda hak Ketua dan Anggota terlihat tanpa akun kedua.
   const people = project.members.length > 1 && <DropdownMenuRadioGroup value={me.id} onValueChange={setMeId}>{project.members.map((m) => <DropdownMenuRadioItem key={m.id} value={m.id}>{m.name} ({m.role})</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>;
   const self = project.members.find((m) => m.id === user.id);
@@ -57,7 +59,7 @@ function Local({ id, view, user, store }: { id: string; view?: string; user: Use
     <>
       <WorkspaceShell banner={banner} peeking={!!banner} peek={people && <><DropdownMenuLabel>Lihat sebagai</DropdownMenuLabel>{people}<p className="px-2 pt-1 pb-2 text-xs text-pretty text-muted-foreground">Coba project ini dari sisi anggota lain. Ketua menyetujui draf, Anggota meminta dan mengerjakan.</p></>} project={project} me={me} mode="demo" invite={invite} send={send} online={nobody} org={org.name} settings={settings} onDelete={() => setAsking("hapus")} view={resolveView(project, view)} onView={(v) => navigate(`/p/${id}/${v}`)}
         projects={<>
-          <DropdownMenuRadioGroup value={id} onValueChange={(next) => navigate(`/p/${next}`)}>{orgs.map((o) => <Fragment key={o.id}>{projects.some((p) => orgOf(orgs, p.id) === o) && <DropdownMenuLabel>{o.name}</DropdownMenuLabel>}{projects.filter((p) => orgOf(orgs, p.id) === o).map((p) => <DropdownMenuRadioItem key={p.id} value={p.id}><span aria-hidden>{p.icon}</span> {p.name}</DropdownMenuRadioItem>)}</Fragment>)}</DropdownMenuRadioGroup>
+          <DropdownMenuRadioGroup value={id} onValueChange={(next) => navigate(`/p/${next}`)}>{orgs.map((o) => <Fragment key={o.id}>{projects.some((p) => orgOf(orgs, p.id) === o) && <DropdownMenuLabel>{o.name}</DropdownMenuLabel>}{projects.filter((p) => orgOf(orgs, p.id) === o).map((p) => <DropdownMenuRadioItem key={p.id} value={p.id}><Emblem owner="project" of={p} /> {p.name}</DropdownMenuRadioItem>)}</Fragment>)}</DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => navigate(`/app/${org.id}`)}>Semua project di organisasi ini</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => navigate("/app")}>Daftar organisasi</DropdownMenuItem>

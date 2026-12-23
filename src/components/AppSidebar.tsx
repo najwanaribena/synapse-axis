@@ -1,3 +1,4 @@
+import { Emblem } from "./Emblem";
 import { Bot, ChartNoAxesColumn, ChevronsUpDown, FileText, House, ListTodo, type LucideIcon, MessagesSquare, Settings, StickyNote } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUnread } from "@/state/chat";
@@ -50,7 +51,7 @@ export function AppSidebar({ view, onView, projects, menu, org }: { org?: string
     <div className="flex h-full flex-col gap-4 p-3">
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} aria-label={`Project ${project.name}. Pindah project`}>
-          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-lg shadow-[0_2px_0_var(--lip)]">{project.icon}</span><span className="min-w-0 flex-1 leading-tight"><span className="line-clamp-2 font-semibold">{project.name}</span>{org && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{org}</span>}</span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-lg shadow-[0_2px_0_var(--lip)]"><Emblem fill owner="project" of={project} /></span><span className="min-w-0 flex-1 leading-tight"><span className="line-clamp-2 font-semibold">{project.name}</span>{org && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{org}</span>}</span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">{projects}</DropdownMenuContent>
       </DropdownMenu>

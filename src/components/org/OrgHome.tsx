@@ -1,3 +1,5 @@
+import { usePictures } from "@/state/pictures";
+import { Emblem } from "../Emblem";
 import { ArrowLeft, Plus, UserPlus } from "lucide-react";
 import { Link, Redirect, useLocation } from "wouter";
 import type { User } from "@/lib/api";
@@ -14,7 +16,7 @@ import { News, OrgSide } from "./OrgSide";
 
 export function OrgHome({ user, id, tab = "project" }: { user: User; id: string; tab?: string }) {
   const [, navigate] = useLocation();
-  const orgs = useOrgs(user), org = orgs.find((o) => o.id === id);
+  const orgs = useOrgs(user), org = orgs.find((o) => o.id === id), { cover: picture } = usePictures("org", id);
   useTitle(tab === "ringkasan" ? "Ringkasan" : tab === "anggota" ? "Anggota" : tab === "pengaturan" && org && manages(org, user.id) && "Pengaturan", org?.name);
   if (!org) return <Redirect to="/app" />;
   const manager = manages(org, user.id), view = tab === "anggota" || tab === "ringkasan" || (tab === "pengaturan" && manager) ? tab : "project";
@@ -24,9 +26,9 @@ export function OrgHome({ user, id, tab = "project" }: { user: User; id: string;
     <>
       <Button asChild variant="ghost" className="mb-3 -ml-2 max-sm:-mt-4 max-sm:mb-1"><Link href="/app"><ArrowLeft /> Semua organisasi</Link></Button>
       <div className="tile overflow-hidden">
-        <Cover org={org} className="h-14 sm:h-28" face="size-16 sm:size-28" />
+        <Cover org={org} className={picture ? "aspect-[5/1]" : "h-14 sm:h-28"} face="size-16 sm:size-28" />
         <div className="px-4 pb-4 sm:px-7 sm:pb-6">
-          <span aria-hidden className="relative -mt-6 grid size-12 place-items-center rounded-2xl border bg-card text-2xl sm:-mt-9 sm:size-16 sm:text-4xl shadow-[0_3px_0_var(--lip)]">{org.icon}</span>
+          <span aria-hidden className="relative -mt-6 grid size-12 place-items-center rounded-2xl border bg-card text-2xl sm:-mt-9 sm:size-16 sm:text-4xl shadow-[0_3px_0_var(--lip)]"><Emblem fill owner="org" of={org} /></span>
           <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-56 flex-1"><h1 className="text-2xl text-balance sm:text-3xl">{org.name}</h1><p className="text-pretty text-muted-foreground max-sm:truncate max-sm:text-sm sm:mt-1">{org.about || "Keterangan belum ditulis"}</p></div>
             <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>[data-variant]]:flex-1"><Link href={`/app/${org.id}/anggota`} aria-label={`${org.people.length} anggota`} className="mr-1 rounded-full outline-none max-sm:hidden focus-visible:ring-3 focus-visible:ring-ring/50"><People org={org} /></Link>{canInvite(org, user.id) && <Button variant="outline" onClick={() => { navigate(`/app/${org.id}/anggota`); setTimeout(() => document.getElementById("nama-anggota")?.focus(), 50); }}><UserPlus /> Undang</Button>}{create}</div>

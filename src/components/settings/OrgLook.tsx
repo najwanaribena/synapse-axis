@@ -1,3 +1,5 @@
+import { usePictures } from "@/state/pictures";
+import { OwnCover } from "./PictureField";
 import { hues } from "@/shared";
 import type { ReactNode } from "react";
 import type { User } from "@/lib/api";
@@ -20,16 +22,17 @@ const Switch = ({ label, text, checked, onChange }: { label: string; text: strin
 
 /** Perubahannya langsung terlihat di sampul, jadi tidak ada tombol simpan. */
 export function OrgLookPanels({ user, org }: { user: User; org: Org }) {
-  const look = lookOf(org), set = (patch: Partial<OrgLook>) => changeOrg(user, org.id, (o) => ({ look: { ...lookOf(o), ...patch } }));
+  const { cover } = usePictures("org", org.id), look = lookOf(org), set = (patch: Partial<OrgLook>) => changeOrg(user, org.id, (o) => ({ look: { ...lookOf(o), ...patch } }));
   const swatch = "block h-12 w-18 rounded-xl";
   return (
     <>
       <Panel id="sampul" title="Sampul" note="Pilihanmu langsung tersimpan dan terlihat oleh semua orang.">
-        <div className="space-y-5">
+        <OwnCover owner="org" id={org.id} label="Sampul organisasi" note={cover ? "Hapus gambarnya kalau mau memakai warna dan pola lagi." : "Pakai foto sendiri, atau pilih warna dan pola di bawah."} />
+        {!cover && <div className="mt-6 space-y-5">
           <Choices label="Warna" name="warna" value={look.hue} onChange={(hue) => set({ hue })} items={hues.map((id) => ({ id, label: hueNames[id], look: <span className={`cover cover-polos hue-${id} ${swatch}`} /> }))} />
           <Choices label="Pola" name="pola" value={look.pattern} onChange={(pattern) => set({ pattern })} items={patterns.map((id) => ({ id, label: patternNames[id], look: <span className={`cover cover-${id} hue-${look.hue} ${swatch}`} /> }))} />
           <Choices label="Karakter" name="karakter" value={look.mascot} onChange={(mascot) => set({ mascot })} items={[...mascots.map((id) => ({ id: id as OrgLook["mascot"], label: mascotNames[id], look: <Mascot role={id} className="mx-auto size-12" /> })), { id: "", label: "Tidak ada", look: <span className="grid h-12 w-18 place-items-center text-muted-foreground">–</span> }]} />
-        </div>
+        </div>}
       </Panel>
       <Panel id="bagian" title="Isi Ringkasan" note="Mengatur isi tab Ringkasan."><ul className="-my-3 divide-y">{blocks.map((id) => <Switch key={id} label={blockText[id][0]} text={blockText[id][1]} checked={!org.hidden?.includes(id)} onChange={(on) => changeOrg(user, org.id, (o) => ({ hidden: on ? o.hidden?.filter((x) => x !== id) : [...(o.hidden ?? []), id] }))} />)}</ul></Panel>
       <Panel id="izin" title="Izin"><ul className="-my-3 divide-y">

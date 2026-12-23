@@ -1,3 +1,4 @@
+import { Emblem } from "./Emblem";
 import { isChannel, type Project } from "@/shared";
 import { ChevronDown, ChevronLeft, Menu, MessagesSquare, Settings2, UserPlus } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
@@ -113,7 +114,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, peek, pee
         )}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-[1.25rem] md:border md:shadow-[0_3px_0_var(--lip)]">
           <header className="@container flex h-14 shrink-0 items-center gap-1.5 border-b px-3 text-sm md:px-4">
-            {output ? <Button variant="ghost" onClick={() => openView("dokumen")}><ChevronLeft /> Dokumen</Button> : !wide && <p className="min-w-0 truncate px-1 text-base font-semibold"><span aria-hidden>{project.icon}</span> {project.name}</p>}
+            {output ? <Button variant="ghost" onClick={() => openView("dokumen")}><ChevronLeft /> Dokumen</Button> : !wide && <p className="min-w-0 truncate px-1 text-base font-semibold"><Emblem owner="project" of={project} /> {project.name}</p>}
             <div className={output || !wide ? "ml-auto shrink-0" : ""}><Finder onView={openView} onUnit={(outputId, unitId) => { onView(outputId); setFocus({ unitId }); }} onChat={(thread, root) => { setPlace({ thread, root }); openView("obrolan"); }} /></div>
             <div className="flex shrink-0 items-center gap-1.5 md:ml-auto">
             {peek ? <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="hidden pr-2.5 pl-1 @4xl:inline-flex" aria-label="Lihat sebagai anggota lain">{faces}<span className="hidden @5xl:inline">Lihat sebagai</span><ChevronDown className="text-muted-foreground" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-72">{peek}</DropdownMenuContent></DropdownMenu> : faces}

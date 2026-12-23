@@ -1,3 +1,5 @@
+import { savePicture, usePictures } from "@/state/pictures";
+import { PhotoInput, tellFull } from "./PictureField";
 import { memberColors, type NoticeKind } from "@/shared";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
@@ -14,11 +16,12 @@ import { Panel, PanelForm } from "./parts";
 
 export function Profile({ user }: { user: User }) {
   const { setUser, askLogout } = useSession();
-  const color = readProfile(user.id).color ?? memberColors[0];
+  const color = readProfile(user.id).color ?? memberColors[0], { icon: photo = "" } = usePictures("user", user.id);
   return (
     <div className="space-y-4">
-      <Panel title="Profil" note="Nama dan warna ini dilihat anggota lain di semua project.">
-        <PanelForm locked={dataLive} onSubmit={(v) => { saveProfile(user, { name: v.name, color: v.color }); setUser({ ...user, name: v.name }); toast.success("Profil disimpan"); return true; }} fields={[
+      <Panel title="Profil" note="Foto, nama, dan warna ini dilihat anggota lain di semua project.">
+        <PanelForm locked={dataLive} onSubmit={(v) => { if (!savePicture(user, "user", user.id, "icon", v.photo)) { tellFull(); return false; } saveProfile(user, { name: v.name, color: v.color }); setUser({ ...user, name: v.name }); toast.success("Profil disimpan"); return true; }} fields={[
+          { name: "photo", label: "Foto profil", render: ({ name }) => <PhotoInput name={name} start={photo} fallback={<span className="grid size-full place-items-center font-medium text-white" style={{ background: color }}>{user.name[0]?.toUpperCase()}</span>} /> },
           { name: "name", label: "Nama", validate: (v) => (v.length < 2 ? "Tulis namamu, minimal 2 huruf." : undefined), render: (p) => <Input {...p} defaultValue={user.name} maxLength={40} autoComplete="name" /> },
           { name: "email", label: "Email", render: (p) => <Input {...p} value={user.email} readOnly className="text-muted-foreground" /> },
           { name: "color", label: "Warna", render: ({ id, name }) => <div id={id} role="radiogroup" aria-label="Warna" className="flex flex-wrap gap-2">{memberColors.map((c, i) => <label key={c} className="grid size-10 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-card has-checked:ring-2 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50"><input type="radio" name={name} value={c} defaultChecked={c === color} aria-label={`Warna ${i + 1}`} className="sr-only" /><span aria-hidden className="grid size-9 place-items-center rounded-full font-medium text-white" style={{ background: c }}>{user.name[0]?.toUpperCase()}</span></label>)}</div> },

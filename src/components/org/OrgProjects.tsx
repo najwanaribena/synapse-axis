@@ -1,3 +1,4 @@
+import { Emblem, ProjectCover } from "../Emblem";
 import { type Hue, hues, type Project, workOf } from "@/shared";
 import { Archive, ArchiveRestore, CalendarDays, Copy, Ellipsis, Globe, LayoutGrid, LockKeyhole, Palette, Pin, PinOff, Rows3, Search, Settings } from "lucide-react";
 import { useState } from "react";
@@ -53,10 +54,10 @@ export function OrgProjects({ user, org, manager, projects }: { user: User; org:
       </DropdownMenu>
     );
   };
-  const icon = (p: Project, size: string) => <span aria-hidden className={`hue-${org.hues?.[p.id] ?? "biru"} hue-fill grid shrink-0 place-items-center ${size}`}>{p.icon}</span>;
+  const icon = (p: Project, size: string) => <span aria-hidden className={`hue-${org.hues?.[p.id] ?? "biru"} hue-fill grid shrink-0 place-items-center ${size}`}><Emblem fill owner="project" of={p} /></span>;
   const link = (p: Project) => <Link href={`/p/${p.id}`} className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50">{p.name}</Link>;
   const pin = (p: Project) => pins.includes(p.id) && <Pin aria-label="Disematkan" className="size-4 shrink-0 fill-current text-ai-ink" />;
-  const people = (p: Project) => <span className="flex -space-x-1.5">{p.members.slice(0, 5).map((m) => <span key={m.id} title={m.name} className="rounded-full ring-2 ring-card [&>span]:size-6 [&>span]:text-xs"><Letter name={m.name} color={m.color} /></span>)}<span className="sr-only">{p.members.map((m) => m.name).join(", ")}</span></span>;
+  const people = (p: Project) => <span className="flex -space-x-1.5">{p.members.slice(0, 5).map((m) => <span key={m.id} title={m.name} className="rounded-full ring-2 ring-card"><Letter of={m} className="size-6 text-xs" /></span>)}<span className="sr-only">{p.members.map((m) => m.name).join(", ")}</span></span>;
   const access = (p: Project) => <span className="flex items-center gap-1.5">{org.open?.includes(p.id) ? <><Globe aria-hidden className="size-3.5" /> Semua orang</> : <><LockKeyhole aria-hidden className="size-3.5" /> Yang diundang</>}</span>;
 
   const health = (p: Project) => { const h = healthOf(p); return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-medium whitespace-nowrap ${tones[h.id]}`}>{h.text}</span>; };
@@ -64,6 +65,7 @@ export function OrgProjects({ user, org, manager, projects }: { user: User; org:
   const list = (items: Project[]) => view === "kartu" ? (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map((p) => { const n = progress(p); return (
       <li key={p.id} className="tile tile-open relative flex flex-col p-5">
+        <ProjectCover id={p.id} className="-mx-5 -mt-5 mb-4 w-[calc(100%+2.5rem)]! max-w-none rounded-t-[15px]" />
         <div className="mb-4 flex items-start gap-2">{icon(p, "size-12 rounded-2xl text-2xl")}<span className="ml-auto flex h-8 items-center gap-1.5">{health(p)}{pin(p)}{menu(p)}</span></div>
         <h3 className="text-lg leading-snug font-semibold">{link(p)}</h3><p className="mt-1 line-clamp-2 flex-1 text-sm text-muted-foreground">{p.goal || "Tujuan belum ditulis"}</p><p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays aria-hidden className="size-3.5" />{target(p)}</p>
         {n.total > 0 && <div className="mt-3 text-sm"><Progress value={n.share} aria-label="Tugas selesai" className="mb-2 h-2" /><p className="flex justify-between gap-2"><span className="text-muted-foreground">{n.done} dari {n.total} tugas selesai</span>{n.review > 0 && <span className="font-medium text-ai-ink">{n.review} perlu diperiksa</span>}</p></div>}

@@ -1,3 +1,4 @@
+import { Emblem } from "../Emblem";
 import { nameOf, type Project } from "@/shared";
 import { ExternalLink, Megaphone, Plus, X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -62,7 +63,7 @@ export function OrgSide({ projects, ...props }: Props & { projects: Project[] })
   const activity = projects.flatMap((project) => project.activity.map((entry) => ({ project, entry }))).sort((a, b) => b.entry.at - a.entry.at).slice(0, 5);
   return (
     <div className="space-y-4">
-      {shown("tenggat") && <Block title="Tenggat terdekat">{due.length ? <ul className="-mx-2">{due.map(({ project: p, task: t }) => <li key={`${p.id}${t.id}`}><Link href={taskHref(p, t)} className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"><span aria-hidden>{p.icon}</span><span className="sr-only">{p.name}: </span><span className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] leading-snug">{t.title}</span><span className={`shrink-0 text-sm ${t.due === now ? "font-medium text-destructive" : "text-muted-foreground"}`}>{t.due === now ? "Hari ini" : formatDate(t.due)}</span></Link></li>)}</ul> : <p className="text-sm text-muted-foreground">Tidak ada tenggat yang dekat.</p>}</Block>}
+      {shown("tenggat") && <Block title="Tenggat terdekat">{due.length ? <ul className="-mx-2">{due.map(({ project: p, task: t }) => <li key={`${p.id}${t.id}`}><Link href={taskHref(p, t)} className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"><Emblem owner="project" of={p} /><span className="sr-only">{p.name}: </span><span className="line-clamp-2 min-w-0 flex-1 text-[0.9375rem] leading-snug">{t.title}</span><span className={`shrink-0 text-sm ${t.due === now ? "font-medium text-destructive" : "text-muted-foreground"}`}>{t.due === now ? "Hari ini" : formatDate(t.due)}</span></Link></li>)}</ul> : <p className="text-sm text-muted-foreground">Tidak ada tenggat yang dekat.</p>}</Block>}
       {shown("tautan") && <Links {...props} />}
       {shown("kegiatan") && <Block title="Kegiatan terbaru">{activity.length ? <ol className="space-y-3">{activity.map(({ project: p, entry: a }) => <li key={a.id + p.id} className="flex gap-2.5 text-sm"><ActorAvatar project={p} id={a.actor} /><p className="min-w-0 flex-1 break-words"><span className="font-medium">{nameOf(p, a.actor)}</span> {a.text} <span className="text-muted-foreground">di {p.name}, {timeAgo(a.at)}</span></p></li>)}</ol> : <p className="text-sm text-muted-foreground">Belum ada kegiatan.</p>}</Block>}
     </div>

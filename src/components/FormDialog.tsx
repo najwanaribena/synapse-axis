@@ -18,7 +18,8 @@ export function useFields(fields: FormField[], onSubmit: Submit, onSaved?: () =>
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const values = Object.fromEntries(fields.map((f) => [f.name, String(data.get(f.name) ?? "").trim()]));
+    // Satu kolom bisa mengirim lebih dari satu isian, misalnya emoji dan gambar.
+    const values = Object.fromEntries([...data.keys(), ...fields.map((f) => f.name)].map((name) => [name, String(data.get(name) ?? "").trim()]));
     const found = Object.fromEntries(fields.flatMap((f) => { const message = f.validate?.(values[f.name]); return message ? [[f.name, message]] : []; }));
     setErrors(found);
     const firstInvalid = fields.find((f) => found[f.name]);

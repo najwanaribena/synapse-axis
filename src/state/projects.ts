@@ -3,6 +3,7 @@ import type { ProjectSummary, User } from "@/lib/api";
 import { readProfile, writeProfile } from "@/lib/profile";
 import { DemoStore } from "./demoStore";
 import { changeOrg, changeOrgs, getOrgs, orgOf } from "./orgs";
+import { clearPictures, copyPictures } from "./pictures";
 import { sampleProjects } from "./samples";
 
 /** Selama belum diisi "1", project memakai data contoh di browser. Login tetap lewat API. */
@@ -34,7 +35,7 @@ const join = (target: DemoStore, person: Pick<Member, "id" | "name" | "color">) 
 };
 
 /** `people` adalah orang organisasi yang diundang. Kalau `open`, semuanya ikut. */
-export function createLocal(user: User, { org: orgId, open, people, ...values }: { name: string; goal: string; org: string; open: boolean; people: string[] }): DemoStore {
+export function createLocal(user: User, { org: orgId, open, people, ...values }: { name: string; goal: string; icon: string; org: string; open: boolean; people: string[] }): DemoStore {
   const id = uid(), made = store(user, id, () => createProject({ id, ...values }, memberOf(user)));
   made.save();
   write(user, [id, ...read(user)]);
@@ -73,6 +74,7 @@ export function removeLocal(user: User, id: string) {
   write(user, read(user).filter((x) => x !== id));
   changeOrgs(user, (orgs) => orgs.map((o) => ({ ...o, projects: o.projects.filter((x) => x !== id) })));
   stores.delete(keyOf(user, id));
+  clearPictures(user, "project", id);
   try { localStorage.removeItem(keyOf(user, id)); } catch { /* tidak tersimpan, jadi tidak ada yang dihapus */ }
 }
 
@@ -108,6 +110,8 @@ export function leaveOrg(user: User, orgId: string): string | undefined {
   if (problem) return problem.replace("Orang ini", "Kamu");
   const orgs = getOrgs(user), gone = read(user).filter((id) => orgOf(orgs, id)?.id === orgId);
   write(user, read(user).filter((id) => !gone.includes(id)));
+  for (const id of gone) clearPictures(user, "project", id);
+  clearPictures(user, "org", orgId);
   changeOrgs(user, (all) => all.filter((o) => o.id !== orgId));
 }
 
@@ -124,6 +128,7 @@ export function copyLocal(user: User, projectId: string): string | undefined {
     tasks: from.tasks.map((t) => ({ ...t, status: "todo" as const, doneAt: undefined, start: "", due: "", sprintId: "", blocked: "", comments: [], outputId: undefined, unitId: undefined, checklist: t.checklist.map((c) => ({ ...c, done: false })) })),
   })).save();
   write(user, [id, ...read(user)]);
+  copyPictures(user, "project", projectId, id);
   changeOrg(user, org.id, (o) => ({ projects: [id, ...o.projects], open: o.open?.includes(projectId) ? [id, ...o.open] : o.open, hues: { ...o.hues, ...(o.hues?.[projectId] ? { [id]: o.hues[projectId] } : {}) } }));
   return id;
 }

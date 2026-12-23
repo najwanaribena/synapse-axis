@@ -1,3 +1,6 @@
+import { savePicture } from "@/state/pictures";
+import { Emblem } from "@/components/Emblem";
+import { IconPicker } from "@/components/settings/IconPicker";
 import { ArrowLeft, ArrowRight, Copy, FileText, Presentation } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -28,7 +31,7 @@ export function NewProjectPage() {
   const { user, loading } = useSession();
   const [, navigate] = useLocation();
   const [step, setStep] = useState(0);
-  const [v, setV] = useState({ name: "", kind: "penulis", want: "", context: "", open: null as boolean | null, people: [] as string[] });
+  const [v, setV] = useState({ name: "", kind: "penulis", want: "", context: "", open: null as boolean | null, icon: "📄", picture: "", people: [] as string[] });
   const [org, setOrg] = useState(() => new URLSearchParams(location.search).get("org") ?? "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -53,14 +56,15 @@ export function NewProjectPage() {
     }
     if (!dataLive) {
       if (step === 1) return setStep(2);
-      const made = createLocal(user, { name: v.name.trim(), goal: v.want.trim().slice(0, 200), org: orgId, open, people: v.people }), id = made.get().id;
+      const made = createLocal(user, { name: v.name.trim(), goal: v.want.trim().slice(0, 200), icon: v.icon, org: orgId, open, people: v.people }), id = made.get().id;
+      if (v.picture) savePicture(user, "project", id, "icon", v.picture);
       if (v.context.trim()) made.send(user.id, { type: "context.add", name: "Brief", text: v.context.trim() });
       made.send(user.id, { type: "message.send", thread: "grup", text: `@${v.kind} ${v.want.trim()}` });
       return navigate(`/p/${id}`);
     }
     setBusy(true);
     try {
-      const { id } = await api<{ id: string }>("/projects", { body: { name: v.name.trim(), goal: v.want.trim().slice(0, 200) } });
+      const { id } = await api<{ id: string }>("/projects", { body: { name: v.name.trim(), goal: v.want.trim().slice(0, 200), icon: v.icon } });
       const command = (body: object) => api(`/projects/${id}/commands`, { body });
       if (v.context.trim()) await command({ type: "context.add", name: "Brief", text: v.context.trim() });
       await command({ type: "message.send", thread: "grup", text: `@${v.kind} ${v.want.trim()}` });
@@ -80,12 +84,13 @@ export function NewProjectPage() {
           <form noValidate onSubmit={next} className="mt-8 space-y-6">
             {step === 0 ? <>
               <Field data-invalid={!!errors.name}><FieldLabel htmlFor="name">Nama project</FieldLabel><Input id="name" autoFocus maxLength={60} autoComplete="off" value={v.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-error" : undefined} placeholder="Seminar karier 2027" />{errors.name && <FieldError id="name-error">{errors.name}</FieldError>}</Field>
-              {orgs.length > 1 && <Field><FieldLabel htmlFor="org">Organisasi</FieldLabel><Select value={orgId} onValueChange={(id) => { setOrg(id); set({ people: [], open: null }); }}><SelectTrigger id="org" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{orgs.map((o) => <SelectItem key={o.id} value={o.id}><span aria-hidden>{o.icon}</span> {o.name}</SelectItem>)}</SelectContent></Select></Field>}
+              <div><p className="mb-2 text-sm font-medium">Ikon</p><IconPicker kind="project" value={{ icon: v.icon, picture: v.picture }} onChange={set} /></div>
+              {orgs.length > 1 && <Field><FieldLabel htmlFor="org">Organisasi</FieldLabel><Select value={orgId} onValueChange={(id) => { setOrg(id); set({ people: [], open: null }); }}><SelectTrigger id="org" className="w-full"><SelectValue /></SelectTrigger><SelectContent>{orgs.map((o) => <SelectItem key={o.id} value={o.id}><Emblem owner="org" of={o} /> {o.name}</SelectItem>)}</SelectContent></Select></Field>}
               <fieldset><legend className="mb-2 text-sm font-medium">Hasil pertama</legend><div className="grid gap-3 sm:grid-cols-2">{kinds.map(({ id, label, text, Icon }) => <label key={id} className="flex cursor-pointer gap-3 tile p-4 text-sm has-checked:border-primary has-checked:ring-1 has-checked:ring-primary has-focus-visible:ring-3 has-focus-visible:ring-ring/50"><input type="radio" name="kind" className="sr-only" checked={v.kind === id} onChange={() => set({ kind: id })} /><Icon aria-hidden className="size-5 shrink-0" /><span><span className="block font-medium">{label}</span><span className="text-muted-foreground">{text}</span></span></label>)}</div></fieldset>
               <Field data-invalid={!!errors.want}><FieldLabel htmlFor="want">Ceritakan hasil yang kamu mau</FieldLabel><Textarea id="want" className="min-h-24" maxLength={1000} value={v.want} onChange={(e) => set({ want: e.target.value })} aria-invalid={!!errors.want} aria-describedby={errors.want ? "want-error" : undefined} placeholder="Proposal singkat untuk mengajak perusahaan jadi sponsor" />{errors.want && <FieldError id="want-error">{errors.want}</FieldError>}</Field>
             </> : step === 2 ? <>
               <AccessChoice org={chosen?.name ?? ""} open={open} onChange={(open) => set({ open })} />
-              {!open && (others.length ? <fieldset><legend className="mb-2 text-sm font-medium">Undang dari {chosen!.name}</legend><ul className="tile divide-y px-4">{others.map((p) => <li key={p.id}><label className="flex min-h-13 cursor-pointer items-center gap-3"><Letter name={p.name} color={p.color} /><span className="flex-1 font-medium">{p.name}</span><input type="checkbox" className="size-5 accent-primary" checked={v.people.includes(p.id)} onChange={(e) => set({ people: e.target.checked ? [...v.people, p.id] : v.people.filter((id) => id !== p.id) })} /></label></li>)}</ul></fieldset> : <p className="text-muted-foreground">Belum ada orang lain di {chosen?.name}. Kamu bisa mengundang mereka setelah project dibuat.</p>)}
+              {!open && (others.length ? <fieldset><legend className="mb-2 text-sm font-medium">Undang dari {chosen!.name}</legend><ul className="tile divide-y px-4">{others.map((p) => <li key={p.id}><label className="flex min-h-13 cursor-pointer items-center gap-3"><Letter of={p} /><span className="flex-1 font-medium">{p.name}</span><input type="checkbox" className="size-5 accent-primary" checked={v.people.includes(p.id)} onChange={(e) => set({ people: e.target.checked ? [...v.people, p.id] : v.people.filter((id) => id !== p.id) })} /></label></li>)}</ul></fieldset> : <p className="text-muted-foreground">Belum ada orang lain di {chosen?.name}. Kamu bisa mengundang mereka setelah project dibuat.</p>)}
             </> : (
               <Field><FieldLabel htmlFor="context">Brief, keputusan, atau catatan rapat</FieldLabel><Textarea id="context" autoFocus rows={9} maxLength={40000} className="max-h-80 min-h-44" value={v.context} onChange={(e) => set({ context: e.target.value })} placeholder={"Tanggal, jumlah peserta, anggaran, hal yang tidak boleh dilakukan.\nTempel apa adanya, tidak perlu rapi."} /><FieldDescription>Semua agent membaca ini sebelum bekerja. Boleh dikosongkan dan ditambah nanti.</FieldDescription></Field>
             )}
