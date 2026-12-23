@@ -1,42 +1,34 @@
-import { currentContent, isActive } from "@/shared";
-import { ArrowRight, Check, FileText, Presentation } from "lucide-react";
-import { formatDate } from "@/lib/dates";
+import { activeSprint, isActive, nameOf } from "@/shared";
+import { ArrowRight, Check } from "lucide-react";
+import { daysBetween, formatDate, timeAgo, today } from "@/lib/dates";
+import { waitingFor } from "@/state/waiting";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { AskBar } from "./AskBar";
-import { Slide } from "./OutputView";
-import { PreviewBones } from "./Skeletons";
+import { Face } from "./landing/Face";
 import { Button } from "./ui/button";
+import { Progress } from "./ui/progress";
 
-/** Langkah pertama yang belum selesai selalu ditandai, dihitung dari isi project yang sebenarnya. */
-function useSteps(onView: (id: string) => void) {
-  const { project, mode, openResult } = useWorkspace();
-  const drafts = project.outputs.flatMap((o) => o.units.filter((u) => u.draft));
-  const asked = project.runs.length > (mode === "demo" ? 1 : 0);
-  const approved = project.outputs.some((o) => o.units.some((u) => u.official && u.history.length > 0)) || project.activity.some((a) => a.text.startsWith("menyetujui") && (mode === "live" || a.id !== "a3"));
+const greeting = () => { const h = new Date().getHours(); return h < 4 || h >= 18 ? "Selamat malam" : h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : "Selamat sore"; };
+
+/** Project yang masih kosong mendapat tiga langkah, dihitung dari isinya yang sebenarnya. */
+function FirstSteps({ onView }: { onView: (id: string) => void }) {
+  const { project } = useWorkspace();
   const steps = [
-    { title: "Minta", text: "Tulis yang kamu butuhkan di kotak di atas, atau pilih salah satu contohnya.", done: asked },
-    { title: "Lihat drafnya", text: "Agent membaca konteks tim, lalu menulis draf. Versi resmi belum berubah.", done: approved || project.runs.some((r) => r.id !== "r1" && r.state === "selesai"), action: drafts.length > 0 ? { label: "Buka draf", run: () => openResult(drafts.at(-1)!.draft!.taskId) } : undefined },
-    { title: "Putuskan", text: "Ketua menyetujui atau menolak. Setelah disetujui, seluruh tim melihat versi barunya.", done: approved },
-  ];
-  if (mode === "live") steps.unshift({ title: "Beri konteks", text: "Brief dan keputusan tim, supaya agent tidak menebak.", done: project.context.length > 0, action: { label: "Tambah konteks", run: () => onView("konteks") } });
-  return steps;
-}
-
-function Steps({ onView }: { onView: (id: string) => void }) {
-  const steps = useSteps(onView), next = steps.findIndex((s) => !s.done);
+    { title: "Tulis catatan tim", text: "Brief atau hasil rapat, supaya agent tidak menebak.", done: project.context.length > 0, view: "catatan" },
+    { title: "Buat dokumen pertama", text: "Ceritakan isinya, lalu agent menulis drafnya.", done: project.outputs.some((o) => o.units.length > 0), view: "dokumen" },
+    { title: "Bagi tugas", text: "Tentukan siapa mengerjakan apa.", done: project.tasks.some((t) => !t.outputId), view: "tugas" },
+  ], next = steps.findIndex((s) => !s.done);
   if (next < 0) return null;
   return (
-    <section aria-labelledby="mulai" className="mt-12">
-      <h2 id="mulai" className="mb-3 text-sm font-medium text-muted-foreground">Cara kerjanya</h2>
-      <ol className="grid gap-px overflow-hidden rounded-xl border bg-border sm:auto-cols-fr sm:grid-flow-col">
+    <section aria-labelledby="mulai" className="mt-8">
+      <h2 id="mulai" className="mb-3 font-semibold">Mulai dari sini</h2>
+      <ol className="grid gap-3 sm:grid-cols-3">
         {steps.map((s, i) => (
-          <li key={s.title} aria-current={i === next ? "step" : undefined} className="bg-card p-4 text-sm">
-            <span className={`mb-3 grid size-6 place-items-center rounded-full text-xs font-medium tabular-nums ${s.done ? "bg-tag-green text-tag-green-ink" : i === next ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>{s.done ? <Check aria-label="Selesai" className="size-3.5" /> : i + 1}</span>
-            <h3 className="font-medium">{s.title}</h3>
-            <p className="mt-0.5 text-muted-foreground">{s.text}</p>
-            {s.action && !s.done && <Button variant="outline" size="sm" className="mt-3" onClick={s.action.run}>{s.action.label}</Button>}
-          </li>
+          <li key={s.title}><button type="button" onClick={() => onView(s.view)} aria-current={i === next ? "step" : undefined} className="tile tile-open flex size-full flex-col p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <span className={`mb-3 grid size-7 place-items-center rounded-full text-sm font-semibold ${s.done ? "bg-tag-green text-tag-green-ink" : i === next ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{s.done ? <Check aria-label="Selesai" className="size-4" /> : i + 1}</span>
+            <span className="font-medium">{s.title}</span><span className="mt-0.5 text-sm text-muted-foreground">{s.text}</span>
+          </button></li>
         ))}
       </ol>
     </section>
@@ -45,47 +37,58 @@ function Steps({ onView }: { onView: (id: string) => void }) {
 
 export function HomePage({ onView }: { onView: (id: string) => void }) {
   const { project, me, openResult, openTask } = useWorkspace();
-  const leads = me.role === "Ketua";
-  const waiting = project.tasks.filter((t) => (t.status === "review" && leads) || (t.owner === me.id && t.status !== "selesai")).sort((a, b) => Number(b.status === "review") - Number(a.status === "review") || (a.due || "9").localeCompare(b.due || "9")).slice(0, 5);
+  const now = today(), sprint = activeSprint(project), waiting = waitingFor(project, me.id);
+  const stuck = project.tasks.filter((t) => t.blocked && t.status !== "selesai" && t.owner !== me.id);
+  const inside = sprint ? project.tasks.filter((t) => t.sprintId === sprint.id) : [], done = inside.filter((t) => t.status === "selesai").length;
+  const left = sprint ? daysBetween(now, sprint.end) : 0;
+  const busy = project.runs.filter(isActive).length;
   return (
-    <div className="mx-auto max-w-3xl px-5 pt-[9vh] pb-20 sm:px-8">
-      <h1 className="mb-6 text-3xl font-medium tracking-[-0.022em] text-balance md:text-4xl">Apa yang mau dikerjakan, {me.name.split(" ")[0]}?</h1>
-      <AskBar large />
-      <Steps onView={onView} />
-
-      <section aria-labelledby="hasil" className="mt-12">
-        <h2 id="hasil" className="mb-3 text-sm font-medium text-muted-foreground">Hasil project</h2>
-        <ul className="grid gap-4 sm:grid-cols-2">
-          {project.outputs.map((o) => {
-            const drafts = o.units.filter((u) => u.draft).length, first = o.units[0] && currentContent(o.units[0]), Icon = o.type === "doc" ? FileText : Presentation;
-            return (
-              <li key={o.id}>
-                <button type="button" onClick={() => onView(o.id)} className="group block w-full overflow-hidden rounded-xl border bg-card text-left outline-none transition-colors hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50">
-                  <span aria-hidden className="block h-36 overflow-hidden border-b bg-muted px-8 pt-6">
-                    <span className="block h-full overflow-hidden rounded-t-md border border-b-0 bg-white text-[#0e0e10]">
-                      {first && o.type === "slides" ? <Slide content={first} /> : first ? <span className="block p-4 text-[0.6875rem] leading-relaxed"><span className="mb-1 block text-sm font-semibold tracking-tight">{first.heading}</span>{first.body.replace(/[*#|]/g, "")}</span> : project.runs.some((r) => r.outputId === o.id && isActive(r)) ? <PreviewBones /> : <span className="block p-4 text-xs text-[#66666e]">Belum ada isi</span>}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-2 px-4 py-3 text-sm font-medium"><Icon aria-hidden className="size-4 text-muted-foreground" /><span className="truncate">{o.name}</span>{drafts > 0 && <span className="ml-auto text-ai-ink">{drafts} draf</span>}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+    <div className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-8 md:pt-8">
+      <section aria-label="Minta bantuan agent" className="tint-blue relative isolate rounded-[1.5rem] border border-[color-mix(in_oklab,var(--tint),var(--dot)_18%)] px-4 pt-6 pb-4 shadow-[0_4px_0_color-mix(in_oklab,var(--tint),var(--dot)_24%)] sm:px-6 sm:pb-6">
+        <span aria-hidden className="tint-blue absolute inset-0 -z-1 overflow-hidden rounded-[1.5rem] before:absolute before:inset-0 before:bg-[var(--dot)] before:opacity-20 before:[mask:url(/dither/card.webp)_100%_0/720px_510px_no-repeat]" />
+        <div className="flex items-end justify-between gap-4">
+          <div className="pb-5"><h1 className="text-[1.75rem] leading-tight text-balance">{greeting()}, {me.name.split(" ")[0]}</h1><p className="mt-1 text-pretty text-foreground/75">{waiting.length ? `Ada ${waiting.length} hal yang menunggu kamu.` : "Tidak ada yang menunggu kamu sekarang."} Butuh bantuan? Tulis di bawah ini.</p></div>
+          <Face role="umum" happy={busy > 0 || waiting.length === 0} className="-mt-3 -mb-3 size-24 max-sm:hidden sm:size-32" />
+        </div>
+        <AskBar large />
       </section>
+      <FirstSteps onView={onView} />
 
-      {waiting.length > 0 && (
-        <section aria-labelledby="giliran" className="mt-12">
-          <h2 id="giliran" className="mb-1 text-sm font-medium text-muted-foreground">Menunggu kamu</h2>
-          <ul className="divide-y border-b">
-            {waiting.map((t) => (
-              <li key={t.id}><button type="button" onClick={() => (t.status === "review" ? openResult(t.id) : openTask(t.id))} className="group flex w-full items-center gap-3 rounded-md py-3 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-                <ActorAvatar project={project} id={t.owner} /><span className="min-w-0 flex-1 truncate font-medium">{t.title}</span><span className="shrink-0 text-muted-foreground">{t.status === "review" ? "Perlu persetujuanmu" : t.due ? `Tenggat ${formatDate(t.due)}` : "Tanpa tenggat"}</span><ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-              </button></li>
-            ))}
-          </ul>
+      <div className="mt-8 grid items-start gap-x-6 gap-y-8 lg:grid-cols-[3fr_2fr]">
+        <section aria-labelledby="giliran">
+          <h2 id="giliran" className="mb-3 font-semibold">Menunggu kamu</h2>
+          {waiting.length ? (
+            <ul className="tile divide-y overflow-hidden">
+              {waiting.slice(0, 5).map((t) => { const late = t.due && t.due < now; return (
+                <li key={t.id}><button type="button" onClick={() => (t.status === "review" ? openResult(t.id) : openTask(t.id))} className="group flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset">
+                  <ActorAvatar project={project} id={t.owner} size="default" />
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{t.title}</span><span className={`text-sm ${late ? "font-medium text-destructive" : "text-muted-foreground"}`}>{t.status === "review" ? `${nameOf(project, t.owner)} meminta keputusanmu` : late ? `Lewat tenggat ${formatDate(t.due)}` : t.due === now ? "Tenggat hari ini" : t.due ? `Tenggat ${formatDate(t.due)}` : "Tanpa tenggat"}</span></span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </button></li>
+              ); })}
+            </ul>
+          ) : <p className="rounded-2xl border border-dashed px-4 py-6 text-center text-muted-foreground">Semua giliranmu sudah beres.</p>}
+          {waiting.length > 5 && <Button variant="link" className="mt-2 px-1" onClick={() => onView("tugas")}>Lihat semua di Tugas</Button>}
         </section>
-      )}
+
+        <div className="space-y-8">
+          {sprint && (
+            <section aria-labelledby="sprint">
+              <h2 id="sprint" className="mb-3 font-semibold">{sprint.name}</h2>
+              <button type="button" onClick={() => onView("tugas")} className="tile tile-open block w-full p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <span className="flex items-baseline justify-between gap-3"><span className="text-2xl font-semibold tracking-tight tabular-nums">{done} dari {inside.length}</span><span className="text-sm text-muted-foreground">{left > 0 ? `${left} hari lagi` : left === 0 ? "Berakhir hari ini" : "Sudah lewat"}</span></span>
+                <span className="block text-sm text-muted-foreground">tugas selesai</span>
+                <Progress value={(done / Math.max(1, inside.length)) * 100} aria-label={`${done} dari ${inside.length} tugas selesai`} className="mt-3 h-2.5" />
+                {stuck.length > 0 && <span className="mt-3 block border-t pt-3 text-sm text-destructive">{stuck.length} tugas tertahan: {stuck[0].title}</span>}
+              </button>
+            </section>
+          )}
+          <section aria-labelledby="kabar">
+            <h2 id="kabar" className="mb-3 font-semibold">Kabar tim</h2>
+            <ol className="space-y-3">{project.activity.slice(0, 5).map((a) => <li key={a.id} className="flex gap-2.5 text-sm"><ActorAvatar project={project} id={a.actor} /><p className="min-w-0 flex-1 break-words"><span className="font-medium">{nameOf(project, a.actor)}</span> {a.text} <span className="whitespace-nowrap text-muted-foreground">{timeAgo(a.at)}</span></p></li>)}</ol>
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

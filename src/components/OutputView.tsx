@@ -56,7 +56,7 @@ function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel>Minta Synapse</DropdownMenuLabel>
           {actions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void ask(a.prompt).then((ok) => ok && toast("Permintaan dikirim ke Synapse"))}>{a.label}</DropdownMenuItem>)}
-          {actions.length === 0 && <DropdownMenuItem disabled>Belum disiapkan di mode demo</DropdownMenuItem>}
+          {actions.length === 0 && <DropdownMenuItem disabled>Belum disiapkan untuk data contoh</DropdownMenuItem>}
           {canRestore && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void send({ type: "unit.restore", outputId, unitId: unit.id })}>Kembalikan versi sebelumnya</DropdownMenuItem></>}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -91,7 +91,7 @@ export function DocUnit({ unit, outputId, tools = true }: { unit: Unit; outputId
     <section id={`unit-${unit.id}`} aria-label={content.heading} className={`-mx-4 scroll-mt-4 rounded-xl border px-4 py-3 transition-colors duration-500 ${unit.draft ? "border-ai-ink/30" : "border-transparent"}`}>
       {unit.draft && <div className="-mx-4 -mt-3 rounded-t-[11px] border-b border-ai-ink/15 bg-ai px-4 py-2.5"><DraftBar unit={unit} outputId={outputId} comparing={comparing} onToggle={() => setCompare(!compare)} /></div>}
       <div className={`mb-1 flex items-center justify-between gap-2 ${unit.draft ? "mt-3" : ""}`}>
-        <h2 className="text-2xl font-medium tracking-[-0.022em]">{content.heading}</h2>
+        <h2 className="text-xl font-semibold tracking-[-0.018em]">{content.heading}</h2>
         {tools && (run ? <p role="status" className="shimmer text-[0.8125rem] leading-8 font-medium">{nameOf(project, run.agentId)} sedang mengubah</p> : <AskMenu unit={unit} outputId={outputId} />)}
       </div>
       {comparing ? <Comparison before={unit.official!} after={content} /> : <div className={`prose transition-opacity duration-500 ${run && tools ? "opacity-50" : ""}`}><Text>{content.body}</Text></div>}
@@ -155,9 +155,9 @@ function EmptyOutput({ output }: { output: Output }) {
     </div>
   );
   return (
-    <form onSubmit={submit} className="rounded-xl border p-4">
-      <h2 className="font-semibold">{output.type === "doc" ? "Dokumen ini masih kosong" : "Slides ini masih kosong"}</h2>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">Ceritakan isi yang kamu mau. {agent.name} membuat draf pertamanya dari Konteks project.</p>
+    <form onSubmit={submit} className="tile p-4">
+      <h2 className="font-semibold">Mau diisi apa?</h2>
+      <p className="mt-1 mb-3 text-sm text-muted-foreground">Ceritakan isi yang kamu mau. {agent.name} menulis draf pertamanya dari Catatan tim.</p>
       <Textarea aria-label="Isi yang kamu mau" rows={3} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={output.type === "doc" ? "Misalnya: proposal seminar satu hari untuk 100 peserta" : "Misalnya: 5 slide untuk meyakinkan sponsor"} />
       <Button type="submit" className="mt-3" disabled={!prompt.trim()}>Buat draf pertama</Button>
     </form>
@@ -173,12 +173,12 @@ export function OutputView({ output, focus }: { output: Output; focus: Focus | n
   const isDoc = output.type === "doc";
   const approveAll = async () => { for (const u of drafts) if (!(await send({ type: "draft.approve", outputId: output.id, unitId: u.id }))) return; toast.success(`${drafts.length} draf disetujui`); };
   return (
-    <Page title={isDoc ? `${output.name} ${project.name}` : output.name} actions={me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>} wide={!isDoc} properties={[
+    <Page title={output.name} actions={me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>} wide={!isDoc} properties={[
       ["Status", output.units.length === 0 ? "Belum ada isi" : drafts.length
-        ? <><span className="font-medium text-ai-ink">{drafts.length} draf perlu review</span>{isDoc && <Button variant="link" size="sm" onClick={() => show(drafts[0].id)}>Lihat draf</Button>}</>
+        ? <><span className="font-medium text-ai-ink">{drafts.length} draf perlu diperiksa</span>{isDoc && <Button variant="link" size="sm" onClick={() => show(drafts[0].id)}>Lihat draf</Button>}</>
         : "Semua disetujui"],
       ["Penyetuju", <><ActorAvatar project={project} id={leader.id} /> {leader.name}</>],
-      ["Konteks", project.context.length ? project.context.map((c) => c.name).join(", ") : "Belum ada konteks"],
+      ["Bahan", project.context.length ? project.context.map((c) => c.name).join(", ") : "Belum ada catatan tim"],
     ]}>
       {output.units.length === 0 ? <EmptyOutput output={output} /> : isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
     </Page>

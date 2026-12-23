@@ -1,51 +1,66 @@
-import type { Project } from "@/shared";
-import { Bot, ChartNoAxesColumn, ChevronsUpDown, FileText, House, LibraryBig, ListTodo, type LucideIcon, Plus, Presentation } from "lucide-react";
+import { Bot, ChartNoAxesColumn, ChevronsUpDown, FileText, House, ListTodo, type LucideIcon, MessagesSquare, Settings, StickyNote } from "lucide-react";
 import type { ReactNode } from "react";
+import { useUnread } from "@/state/chat";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
-import { FormDialog } from "./FormDialog";
-import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { Input } from "./ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 
-const itemClass = "flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm font-medium text-sidebar-foreground outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-foreground";
-const groupClass = "mt-5 mb-1 flex h-6 items-center justify-between px-2 text-xs font-medium text-muted-foreground";
-const working = (p: Project) => p.runs.filter((r) => r.state === "jalan").length;
+/** Tujuh halaman utama dan pengaturan. `views` adalah tampilan lain yang masih bagian dari halaman itu. */
+export const sections: { id: string; name: string; Icon: LucideIcon; views?: string[] }[] = [
+  { id: "beranda", name: "Beranda", Icon: House },
+  { id: "obrolan", name: "Obrolan", Icon: MessagesSquare },
+  { id: "tugas", name: "Tugas", Icon: ListTodo, views: ["rencana", "jadwal"] },
+  { id: "dokumen", name: "Dokumen", Icon: FileText },
+  { id: "agent", name: "Agent", Icon: Bot, views: ["otomatis"] },
+  { id: "catatan", name: "Catatan", Icon: StickyNote },
+  { id: "laporan", name: "Laporan", Icon: ChartNoAxesColumn },
+  { id: "pengaturan", name: "Pengaturan", Icon: Settings, views: ["profil", "tampilan", "pemberitahuan", "project", "anggota", "organisasi", "orang"] },
+];
 
-export function AppSidebar({ view, onView, menu, footer }: { view: string; onView: (id: string) => void; menu: ReactNode; footer?: ReactNode }) {
-  const { project, me, online, send } = useWorkspace();
-  const onlineIds = new Set(online.map((o) => o.id));
-  const review = project.tasks.filter((t) => t.status === "review").length, busy = working(project);
-  const item = (id: string, label: string, Icon: LucideIcon, count = 0, hint = "") => (
-    <li key={id}><button type="button" className={itemClass} aria-current={view === id ? "page" : undefined} onClick={() => onView(id)}>
-      <Icon aria-hidden className="size-4 shrink-0" /><span className="flex-1 truncate">{label}</span>
-      {count > 0 && <span className="text-xs font-medium text-ai-ink tabular-nums">{count}<span className="sr-only"> {hint}</span></span>}
+export function useSection(view: string) {
+  const { project } = useWorkspace();
+  return project.outputs.some((o) => o.id === view) ? "dokumen" : sections.find((s) => s.id === view || s.views?.includes(view))?.id ?? "beranda";
+}
+/** Angka di menu hanya untuk hal yang menunggu dibaca, menunggu keputusan, atau sedang berjalan. */
+export function useBadge(id: string): [number, string] {
+  const { project } = useWorkspace(), { total } = useUnread();
+  if (id === "obrolan") return [total, "pesan belum dibaca"];
+  if (id === "dokumen") return [project.outputs.flatMap((o) => o.units).filter((u) => u.draft).length, "draf perlu diperiksa"];
+  if (id === "agent") return [project.runs.filter((r) => r.state === "jalan").length, "sedang bekerja"];
+  return [0, ""];
+}
+
+function Item({ id, name, Icon, active, onView }: { id: string; name: string; Icon: LucideIcon; active: boolean; onView: (id: string) => void }) {
+  const [count, hint] = useBadge(id);
+  return (
+    <li className={id === "pengaturan" ? "mt-auto pt-2" : ""}><button type="button" aria-current={active ? "page" : undefined} onClick={() => onView(id)}
+      className="flex h-10 w-full items-center gap-3 rounded-full px-3.5 text-left text-[0.9375rem] font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-[0_2px_0_var(--lip)]">
+      <Icon aria-hidden className={`size-[1.125rem] shrink-0 ${active ? "text-ai-ink" : ""}`} /><span className="flex-1 truncate">{name}</span>
+      {count > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">{count}<span className="sr-only"> {hint}</span></span>}
     </button></li>
   );
+}
+
+const trigger = "flex w-full items-center gap-2.5 rounded-2xl p-2 text-left text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-sidebar-accent";
+
+export function AppSidebar({ view, onView, projects, menu, org }: { org?: string; view: string; onView: (id: string) => void; projects: ReactNode; menu: ReactNode }) {
+  const { project, me } = useWorkspace();
+  const section = useSection(view);
   return (
-    <div className="flex h-full flex-col bg-sidebar p-2">
+    <div className="flex h-full flex-col gap-4 p-3">
       <DropdownMenu>
-        <DropdownMenuTrigger className={itemClass} aria-label={`Menu ${me.name}, ${me.role}`}>
-          <ActorAvatar project={project} id={me.id} /><span className="min-w-0 flex-1 py-1.5 leading-tight"><span className="block truncate font-semibold text-foreground">{project.name}</span><span className="block truncate text-xs font-normal text-muted-foreground">{me.name}, {me.role}</span></span><ChevronsUpDown aria-hidden className="size-3.5" />
+        <DropdownMenuTrigger className={trigger} aria-label={`Project ${project.name}. Pindah project`}>
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-card text-lg shadow-[0_2px_0_var(--lip)]">{project.icon}</span><span className="min-w-0 flex-1 leading-tight"><span className="line-clamp-2 font-semibold">{project.name}</span>{org && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{org}</span>}</span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">{menu}</DropdownMenuContent>
+        <DropdownMenuContent align="start" className="w-64">{projects}</DropdownMenuContent>
       </DropdownMenu>
-      <nav aria-label="Halaman project" className="min-h-0 flex-1 overflow-y-auto">
-        <ul className="mt-3 space-y-px">{item("beranda", "Beranda", House)}{item("tugas", "Tugas", ListTodo, review, "perlu review")}{item("agent", "Agent", Bot, busy, "sedang bekerja")}{item("konteks", "Konteks", LibraryBig)}{item("ringkasan", "Ringkasan tim", ChartNoAxesColumn)}</ul>
-        <div className={groupClass}><h2>Hasil</h2>
-          <FormDialog trigger={<Button variant="ghost" size="icon-xs" aria-label="Tambah hasil"><Plus /></Button>} title="Tambah hasil" description="Hasil baru dimulai kosong, lalu agent membuat draf pertamanya." submitLabel="Tambah"
-            onSubmit={(v) => send({ type: "output.add", name: v.name, kind: v.kind as "doc" | "slides" })}
-            fields={[
-              { name: "name", label: "Nama", validate: (v) => (v ? undefined : "Beri nama hasil ini."), render: (p) => <Input {...p} maxLength={60} autoComplete="off" placeholder="Misalnya: Laporan akhir" /> },
-              { name: "kind", label: "Jenis", render: ({ id, name }) => <Select name={name} defaultValue="doc"><SelectTrigger id={id}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="doc">Dokumen</SelectItem><SelectItem value="slides">Slides</SelectItem></SelectContent></Select> },
-            ]} />
-        </div>
-        <ul className="space-y-px">{project.outputs.map((o) => item(o.id, o.name, o.type === "doc" ? FileText : Presentation, o.units.filter((u) => u.draft).length, "draf"))}</ul>
-        <h2 className={groupClass}>Anggota</h2>
-        <ul>{project.members.map((m) => <li key={m.id} className="flex min-h-8 items-center gap-2 px-2 text-sm text-sidebar-foreground"><ActorAvatar project={project} id={m.id} /><span className="flex-1 truncate">{m.name}</span>{onlineIds.has(m.id) && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span aria-hidden className="size-2 rounded-full bg-[#2c9a5b]" />Online</span>}</li>)}</ul>
-      </nav>
-      {footer}
+      <nav aria-label="Menu utama" className="min-h-0 flex-1 overflow-y-auto"><ul className="flex min-h-full flex-col gap-1">{sections.map((s) => <Item key={s.id} {...s} active={section === s.id} onView={onView} />)}</ul></nav>
+      <DropdownMenu>
+        <DropdownMenuTrigger className={trigger} aria-label={`Akun ${me.name}, ${me.role}`}>
+          <ActorAvatar project={project} id={me.id} size="default" /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-semibold">{me.name}</span><span className="block text-muted-foreground">{me.role}</span></span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64">{menu}</DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 }

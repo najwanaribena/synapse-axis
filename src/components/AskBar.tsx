@@ -28,7 +28,7 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
   };
   const submit = (e?: FormEvent) => { e?.preventDefault(); void ask(text.trim()); };
   const filled = project.outputs.some((o) => o.units.length > 0);
-  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : mode === "demo" ? ["Tulis bagian risiko", "Persingkat latar belakang", ...(outputId ? [] : ["Bagi persiapan jadi tugas"])] : filled ? ["Tulis bagian risiko", ...(outputId ? ["Periksa bahasanya"] : ["Bagi persiapan jadi tugas"])] : [];
+  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : mode === "demo" ? project.id !== "hackathon" ? [] : ["Tulis bagian risiko", "Persingkat latar belakang", ...(outputId ? [] : ["Bagi persiapan jadi tugas"])] : filled ? ["Tulis bagian risiko", ...(outputId ? ["Periksa bahasanya"] : ["Bagi persiapan jadi tugas"])] : [];
 
   return (
     <div className="w-full">
@@ -42,7 +42,7 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
       <form onSubmit={submit} className="rounded-2xl border border-input bg-popover p-2 shadow-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
         <Textarea aria-label="Permintaan untuk AI" rows={1} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
-          placeholder={output ? `Minta perubahan ke ${output.name}` : "Minta sesuatu untuk project ini"}
+          placeholder={output ? `Minta perubahan ke ${output.name}` : (project.id === "hackathon" ? "Misalnya: tulis bagian risiko di proposal" : "Tanya sesuatu, atau minta dibuatkan draf")}
           className={`max-h-40 resize-none border-0 bg-transparent px-2 py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent ${large ? "min-h-16 text-base md:text-base" : "min-h-9"}`} />
         <div className="flex items-center justify-between gap-2">
           <Select value={agent.id} onValueChange={setAgentId}>

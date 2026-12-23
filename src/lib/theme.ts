@@ -13,8 +13,13 @@ system.addEventListener("change", restore);
 /** Halaman depan selalu terang. Pilihan tema pengguna kembali berlaku begitu ia masuk ke aplikasi. */
 export const useLightOnly = () => useLayoutEffect(() => { lightOnly++; restore(); return () => { lightOnly--; restore(); }; }, []);
 
+/** Bentuk tombol, warna, dan huruf di dalam aplikasi. Dipasang di <html> supaya dialog dan menu ikut memakainya. */
+export const useAppLook = () => useLayoutEffect(() => { root.classList.add("app"); return () => root.classList.remove("app"); }, []);
+
 export const useDark = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => root.classList.contains("dark"));
-export function setDark(dark: boolean) {
-  try { localStorage.setItem("synapse-theme", dark ? "dark" : "light"); } catch { /* pilihan hanya berlaku sampai halaman ditutup */ }
-  set(dark);
+export type ThemeChoice = "system" | "light" | "dark";
+export const useThemeChoice = () => useSyncExternalStore((l) => { listeners.add(l); return () => { listeners.delete(l); }; }, () => (saved() ?? "system") as ThemeChoice);
+export function setTheme(choice: ThemeChoice) {
+  try { if (choice === "system") localStorage.removeItem("synapse-theme"); else localStorage.setItem("synapse-theme", choice); } catch { /* pilihan hanya berlaku sampai halaman ditutup */ }
+  set(choice === "system" ? system.matches : choice === "dark");
 }
