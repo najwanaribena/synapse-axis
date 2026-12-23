@@ -54,7 +54,7 @@ const bars: [string, AgentRole, string, string][] = [
 const Schedule = () => (
   <div aria-hidden className="mt-8 grid grid-cols-7 gap-y-5 text-center text-xs text-muted-foreground md:gap-y-6 md:text-sm">
     {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => <span key={d}>{d}</span>)}
-    {bars.map(([name, role, column, color], i) => <div key={name} className={`bar relative flex h-13 items-center rounded-full pr-12 pl-3 text-left text-xs leading-tight font-medium md:h-16 md:pr-24 md:pl-7 md:text-lg ${color}`} style={{ gridColumn: column, gridRow: i + 2 }}>{name}<Face role={role} happy={i === 2} className="absolute! -right-1 bottom-0 size-14 md:right-0 md:size-24" /></div>)}
+    {bars.map(([name, role, column, color], i) => <div key={name} className={`relative flex h-13 items-center rounded-full pr-12 pl-3 text-left text-xs leading-tight font-medium md:h-16 md:pr-24 md:pl-7 md:text-lg ${color}`} style={{ gridColumn: column, gridRow: i + 2 }}>{name}<Face role={role} happy={i === 2} className="absolute! -right-1 bottom-0 size-14 md:right-0 md:size-24" /></div>)}
   </div>
 );
 
@@ -64,8 +64,8 @@ export function Features() {
       <Feature charm="obrolan" tint="tint-blue" title="Jelaskan sekali, semua agent paham" text="Brief dan keputusan tim tersimpan di satu tempat yang dibaca setiap agent"><SharedContext /></Feature>
       <Feature flip cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Angka dan ceritanya sama, karena sumbernya sama"><Outputs /></Feature>
       <Feature cut charm="papan" tint="tint-violet" title="Pantau orang dan AI di satu papan" text="Kamu tahu siapa mengerjakan apa, termasuk agent"><MiniBoard /></Feature>
-      <Feature flip cut charm="pensil" tint="tint-amber" title="Ikuti perubahan saat itu juga" text="Pesan, tugas, dan draf baru langsung muncul di layar semua anggota"><Together /></Feature>
-      <li><div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-10"><div><Charm name="jadwal" /><h2 data-rise className="t-row mt-3 max-w-xl">Lihat jadwal bentrok sebelum terlambat</h2></div><p data-rise className="t-body max-w-xs">Tugas yang waktunya bertabrakan kelihatan di satu timeline</p></div>
+      <Feature flip cut charm="pensil" tint="tint-amber" title="Satu dokumen untuk semua orang" text="Tiap perubahan tercatat, lengkap dengan siapa yang mengubahnya"><Together /></Feature>
+      <li><div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-10"><div><Charm name="jadwal" /><h2 data-rise className="t-row mt-3 max-w-xl">Lihat jadwal bentrok sebelum terlambat</h2></div><p data-rise className="t-body max-w-xs">Tugas yang waktunya bertabrakan langsung ditandai di jadwal</p></div>
         <div data-rise className="tint tint-green min-w-0 rounded-[2rem] px-2 pt-1 pb-8 md:px-10 md:pt-2 md:pb-12"><Schedule /></div></li>
     </ul>
   );
