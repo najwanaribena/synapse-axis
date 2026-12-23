@@ -1,0 +1,89 @@
+import { findAgent, isActive, nameOf, priorities, type Task, type TaskPatch, taskStatuses, uid } from "@/shared";
+import { Play, Plus, Trash2, X } from "lucide-react";
+import { type FormEvent, type ReactNode, useState } from "react";
+import { timeAgo } from "@/lib/dates";
+import { useWorkspace } from "@/state/workspace";
+import { ActorAvatar } from "../ActorAvatar";
+import { RunCard } from "../RunCard";
+import { Button } from "../ui/button";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { Input } from "../ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "../ui/sheet";
+import { Textarea } from "../ui/textarea";
+import { priorityMeta, statusMeta } from "./meta";
+
+const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="flex min-h-9 items-center gap-2"><span className="w-32 shrink-0 text-muted-foreground">{label}</span><div className="min-w-0 flex-1">{children}</div></div>;
+const quiet = "w-full border-transparent bg-transparent shadow-none hover:bg-accent dark:bg-transparent";
+
+/** Teks disimpan saat kolom ditinggalkan, supaya tidak mengirim perubahan di tiap ketikan. */
+function LazyText({ value, onSave, multiline, className, ...rest }: { value: string; onSave: (v: string) => void; multiline?: boolean; className?: string; "aria-label": string; placeholder?: string; maxLength?: number }) {
+  const [text, setText] = useState<string | null>(null);
+  const props = { ...rest, className, value: text ?? value, onChange: (e: { target: { value: string } }) => setText(e.target.value), onBlur: () => { if (text !== null && text.trim() !== value) onSave(text.trim()); setText(null); } };
+  return multiline ? <Textarea rows={3} {...props} /> : <Input {...props} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
+}
+
+function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
+  const { project, me, send, openResult } = useWorkspace();
+  const [item, setItem] = useState(""), [comment, setComment] = useState("");
+  const update = (patch: TaskPatch) => void send({ type: "task.update", taskId: task.id, patch });
+  const agent = findAgent(project, task.owner);
+  const run = project.runs.findLast((r) => r.taskId === task.id);
+  const hasDraft = project.outputs.some((o) => o.units.some((u) => u.draft?.taskId === task.id));
+  const others = project.tasks.filter((t) => t.id !== task.id);
+  const addItem = (e: FormEvent) => { e.preventDefault(); if (item.trim()) { update({ checklist: [...task.checklist, { id: uid(), text: item.trim(), done: false }] }); setItem(""); } };
+  const addComment = async (e: FormEvent) => { e.preventDefault(); if (comment.trim() && await send({ type: "task.comment", taskId: task.id, text: comment.trim() })) setComment(""); };
+  return (
+    <div className="flex-1 space-y-6 overflow-y-auto px-5 pt-12 pb-8 text-sm">
+      <LazyText aria-label="Judul tugas" value={task.title} maxLength={120} onSave={(title) => title && update({ title })} className="h-auto border-transparent bg-transparent px-2 text-2xl font-bold tracking-tight shadow-none md:text-2xl dark:bg-transparent" />
+      <div>
+        <Row label="Status"><Select value={task.status} disabled={hasDraft} onValueChange={(status) => update({ status: status as Task["status"] })}><SelectTrigger aria-label="Status" className={quiet}><SelectValue /></SelectTrigger><SelectContent>{taskStatuses.map((s) => <SelectItem key={s} value={s}>{statusMeta[s].label}</SelectItem>)}</SelectContent></Select></Row>
+        <Row label="Penanggung jawab"><Select value={task.owner} onValueChange={(owner) => update({ owner })}><SelectTrigger aria-label="Penanggung jawab" className={quiet}><SelectValue placeholder="Pilih" /></SelectTrigger><SelectContent>{[...project.members, ...project.agents].map((a) => <SelectItem key={a.id} value={a.id}><ActorAvatar project={project} id={a.id} /> {a.name}</SelectItem>)}</SelectContent></Select></Row>
+        <Row label="Prioritas"><Select value={task.priority} onValueChange={(p) => update({ priority: p as Task["priority"] })}><SelectTrigger aria-label="Prioritas" className={quiet}><SelectValue /></SelectTrigger><SelectContent>{priorities.map((p) => <SelectItem key={p} value={p}>{priorityMeta[p].label}</SelectItem>)}</SelectContent></Select></Row>
+        <Row label="Mulai"><Input type="date" aria-label="Tanggal mulai" className={quiet} value={task.start} max={task.due || undefined} onChange={(e) => update({ start: e.target.value })} /></Row>
+        <Row label="Tenggat"><Input type="date" aria-label="Tenggat" className={quiet} value={task.due} min={task.start || undefined} onChange={(e) => update({ due: e.target.value })} /></Row>
+        <Row label="Menunggu tugas">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" className="w-full justify-start truncate px-2.5 font-normal">{task.dependsOn.length ? others.filter((t) => task.dependsOn.includes(t.id)).map((t) => t.title).join(", ") : "Tidak ada"}</Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-72 w-72 overflow-y-auto">{others.map((t) => <DropdownMenuCheckboxItem key={t.id} checked={task.dependsOn.includes(t.id)} onSelect={(e) => e.preventDefault()} onCheckedChange={(on) => update({ dependsOn: on ? [...task.dependsOn, t.id] : task.dependsOn.filter((d) => d !== t.id) })}>{t.title}</DropdownMenuCheckboxItem>)}</DropdownMenuContent>
+          </DropdownMenu>
+        </Row>
+        <Row label="Tertahan karena"><LazyText aria-label="Tertahan karena" value={task.blocked} maxLength={200} placeholder="Tidak tertahan" onSave={(blocked) => update({ blocked })} className={quiet} /></Row>
+      </div>
+      {(agent || run) && (
+        <section className="rounded-lg border p-3">
+          <h3 className="font-semibold">Pekerjaan agent</h3>
+          {run && <RunCard project={project} run={run} me={me.id} onOpen={(id) => { onClose(); openResult(id); }} onCancel={(runId) => void send({ type: "run.cancel", runId })} />}
+          {agent && !(run && isActive(run)) && !hasDraft && <Button className="mt-2" size="sm" onClick={() => void send({ type: "run.start", agentId: agent.id, taskId: task.id, prompt: [task.title, task.description].filter(Boolean).join("\n") })}><Play /> Jalankan dengan {agent.name}</Button>}
+        </section>
+      )}
+      <section><h3 className="mb-1.5 font-semibold">Deskripsi</h3><LazyText multiline aria-label="Deskripsi" value={task.description} maxLength={4000} placeholder="Tulis rincian yang perlu diketahui penanggung jawab" onSave={(description) => update({ description })} /></section>
+      <section>
+        <h3 className="mb-1.5 font-semibold">Checklist</h3>
+        <ul>{task.checklist.map((c) => (
+          <li key={c.id} className="flex items-center gap-2 rounded-md px-1 hover:bg-accent"><label className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2.5"><input type="checkbox" className="size-4 shrink-0 accent-primary" checked={c.done} onChange={(e) => update({ checklist: task.checklist.map((x) => (x.id === c.id ? { ...x, done: e.target.checked } : x)) })} /><span className={`min-w-0 break-words ${c.done ? "text-muted-foreground line-through" : ""}`}>{c.text}</span></label><Button variant="ghost" size="icon-xs" aria-label={`Hapus ${c.text}`} onClick={() => update({ checklist: task.checklist.filter((x) => x.id !== c.id) })}><X /></Button></li>
+        ))}</ul>
+        <form onSubmit={addItem} className="mt-1.5 flex gap-2"><Input aria-label="Item checklist baru" value={item} maxLength={200} onChange={(e) => setItem(e.target.value)} placeholder="Tambah item" /><Button type="submit" variant="outline" size="icon" aria-label="Tambah item checklist" disabled={!item.trim()}><Plus /></Button></form>
+      </section>
+      <section>
+        <h3 className="mb-2 font-semibold">Komentar</h3>
+        <ol className="space-y-3">{task.comments.map((c) => <li key={c.id} className="flex gap-2.5"><ActorAvatar project={project} id={c.from} /><div className="min-w-0"><p><span className="font-medium">{nameOf(project, c.from)}</span> <span className="text-xs text-muted-foreground">{timeAgo(c.at)}</span></p><p className="break-words whitespace-pre-line">{c.text}</p></div></li>)}</ol>
+        <form onSubmit={addComment} className="mt-3 space-y-2"><Textarea aria-label="Komentar baru" rows={2} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Tulis komentar untuk tim" /><Button type="submit" variant="outline" size="sm" disabled={!comment.trim()}>Kirim komentar</Button></form>
+      </section>
+      {(task.requestedBy === me.id || me.role === "Ketua") && <Button variant="destructive" size="sm" onClick={() => void send({ type: "task.delete", taskId: task.id }).then((ok) => ok && onClose())}><Trash2 /> Hapus tugas</Button>}
+    </div>
+  );
+}
+
+export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose: () => void }) {
+  const { project } = useWorkspace();
+  const task = project.tasks.find((t) => t.id === taskId);
+  return (
+    <Sheet open={!!task} onOpenChange={(open) => { if (!open) onClose(); }}>
+      <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetTitle className="sr-only">Detail tugas</SheetTitle><SheetDescription className="sr-only">Perubahan langsung tersimpan dan terlihat oleh tim.</SheetDescription>
+        {task && <Detail key={task.id} task={task} onClose={onClose} />}
+      </SheetContent>
+    </Sheet>
+  );
+}

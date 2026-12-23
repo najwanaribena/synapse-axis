@@ -1,0 +1,72 @@
+import { type AgentRole, createSample, currentContent } from "@/shared";
+import { FileText } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Slide } from "../OutputView";
+import { Cursor, people } from "./Cursor";
+import { Face } from "./Face";
+
+const sample = createSample();
+
+/** Satu baris: kartu bergambar di satu sisi, gantungan 3D dan kalimatnya di sisi lain. `cut` membiarkan gambarnya terpotong tepi kartu. */
+function Feature({ charm, title, text, tint, flip, cut, children }: { charm: string; title: string; text: string; tint: string; flip?: boolean; cut?: boolean; children: ReactNode }) {
+  return (
+    <li className="grid items-center gap-x-12 gap-y-7 md:grid-cols-12">
+      <div data-rise className={`tint ${tint} grid h-80 min-w-0 place-items-center overflow-hidden rounded-[2rem] px-5 md:col-span-7 md:h-[26rem] md:px-10 ${cut ? "pt-10 md:pt-14" : "py-8 md:py-14"} ${flip ? "md:order-last" : ""}`}>{children}</div>
+      <div className="max-md:order-first md:col-span-5"><Charm name={charm} /><h2 data-rise className="t-row mt-3">{title}</h2><p data-rise className="t-body mt-3 max-w-sm">{text}</p></div>
+    </li>
+  );
+}
+const Charm = ({ name }: { name: string }) => <img data-rise src={`/charms/${name}.webp`} alt="" width="288" height="288" loading="lazy" className="charm -ml-3 size-24 md:size-28" />;
+
+const SharedContext = () => (
+  <div aria-hidden className="t-small relative h-full w-full max-w-md">
+    <svg viewBox="0 0 384 208" preserveAspectRatio="none" className="absolute inset-0 size-full fill-none stroke-ai-ink" strokeWidth="1.5" strokeDasharray="4 8">{[[92, 60], [92, 192], [92, 324], [292, 60], [292, 192], [292, 324]].map(([a, b]) => <path key={`${a}-${b}`} d={`M${a} 74C${a} 122 ${b} 112 ${b} 164`} className="animate-[flow_1.4s_linear_infinite]" />)}</svg>
+    <div className="absolute inset-x-0 top-0 flex justify-between gap-4">{sample.context.map((c) => <div key={c.id} className="flex h-[4.5rem] min-w-0 flex-1 flex-col justify-center rounded-md border bg-card px-2.5 md:px-3"><p className="flex items-center gap-1.5 font-medium whitespace-nowrap max-md:text-xs"><FileText className="size-3.5 shrink-0" />{c.name}</p><p className="truncate text-muted-foreground">{c.text}</p></div>)}</div>
+    <div className="absolute inset-x-0 bottom-0 flex justify-around">{(["penulis", "umum", "desainer"] as const).map((role) => <Face key={role} role={role} className="-mb-4 size-22" />)}</div>
+  </div>
+);
+
+function Together() {
+  const [at, setAt] = useState(0);
+  const places = [[[12, 18], [58, 34], [34, 66]], [[52, 12], [20, 56], [66, 62]], [[26, 44], [64, 14], [12, 74]]];
+  useEffect(() => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setAt((a) => (a + 1) % 3), 2200); return () => clearInterval(t); }, []);
+  return <div aria-hidden className="relative size-full rounded-t-xl slab bg-card p-6"><div className="space-y-4">{[45, 100, 92, 100, 78, 96, 60].map((w, i) => <div key={i} className="h-2.5 rounded-full bg-muted" style={{ width: `${w}%` }} />)}</div>{[people.rina, people.budi, people.sari].map((p, i) => <Cursor key={p.name} {...p} x={places[at][i][0]} y={places[at][i][1]} />)}</div>;
+}
+
+const MiniBoard = () => (
+  <div aria-hidden className="grid size-full grid-cols-3 gap-2.5 md:gap-4">
+    {([["Dikerjakan", "Rinci anggaran", "umum"], ["Review", "Naskah iklan", "penulis"], ["Selesai", "Susun slides", "desainer"]] as const).map(([name, task, role], i) => <div key={name} className="flex flex-col rounded-t-2xl bg-card/60 px-2 pt-3 md:px-3"><p className="text-center text-xs font-medium md:text-sm">{name}</p><div className={`board-card mt-auto mb-8 rounded-2xl bg-card p-2 pt-0 text-center text-xs font-medium slab md:text-sm ${["", "mb-14", "mb-20"][i]}`} style={{ animationDelay: `${i * -1.1}s` }}><Face role={role} happy={i === 2} className="mx-auto -mt-7 size-16 md:size-24" />{task}</div></div>)}
+  </div>
+);
+
+const Outputs = () => (
+  <div aria-hidden className="relative size-full max-w-md overflow-hidden">
+    <div className="absolute top-3 left-3 h-full w-[64%] -rotate-3 rounded-md border bg-white p-5 text-xs leading-relaxed text-[#0e0e10] shadow-md"><p className="mb-1.5 text-sm font-semibold">{sample.outputs[0].units[0].official!.heading}</p>{currentContent(sample.outputs[0].units[0]).body}</div>
+    <div className="absolute right-2 bottom-7 w-[68%] rotate-2 overflow-hidden rounded-md border shadow-lg"><Slide content={currentContent(sample.outputs[1].units[2])} /></div>
+  </div>
+);
+
+const bars: [string, AgentRole, string, string][] = [
+  ["Izin gedung", "umum", "1 / 4", "bg-[#2f4dff] text-white"],
+  ["Cetak materi", "desainer", "3 / 6", "bg-[#ff5c9e] text-[#0e0e10]"],
+  ["Gladi bersih", "penulis", "5 / 8", "bg-[#2cc27e] text-[#0e0e10]"],
+];
+const Schedule = () => (
+  <div aria-hidden className="mt-8 grid grid-cols-7 gap-y-5 text-center text-xs text-muted-foreground md:gap-y-6 md:text-sm">
+    {["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].map((d) => <span key={d}>{d}</span>)}
+    {bars.map(([name, role, column, color], i) => <div key={name} className={`bar relative flex h-13 items-center rounded-full pr-12 pl-3 text-left text-xs leading-tight font-medium md:h-16 md:pr-24 md:pl-7 md:text-lg ${color}`} style={{ gridColumn: column, gridRow: i + 2 }}>{name}<Face role={role} happy={i === 2} className="absolute! -right-1 bottom-0 size-14 md:right-0 md:size-24" /></div>)}
+  </div>
+);
+
+export function Features() {
+  return (
+    <ul className="space-y-20 md:space-y-28">
+      <Feature charm="obrolan" tint="tint-blue" title="Jelaskan sekali, semua agent paham" text="Brief dan keputusan tim tersimpan di satu tempat yang dibaca setiap agent"><SharedContext /></Feature>
+      <Feature flip cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Angka dan ceritanya sama, karena sumbernya sama"><Outputs /></Feature>
+      <Feature cut charm="papan" tint="tint-violet" title="Pantau orang dan AI di satu papan" text="Kamu tahu siapa mengerjakan apa, termasuk agent"><MiniBoard /></Feature>
+      <Feature flip cut charm="pensil" tint="tint-amber" title="Ikuti perubahan saat itu juga" text="Pesan, tugas, dan draf baru langsung muncul di layar semua anggota"><Together /></Feature>
+      <li><div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-10"><div><Charm name="jadwal" /><h2 data-rise className="t-row mt-3 max-w-xl">Lihat jadwal bentrok sebelum terlambat</h2></div><p data-rise className="t-body max-w-xs">Tugas yang waktunya bertabrakan kelihatan di satu timeline</p></div>
+        <div data-rise className="tint tint-green min-w-0 rounded-[2rem] px-2 pt-1 pb-8 md:px-10 md:pt-2 md:pb-12"><Schedule /></div></li>
+    </ul>
+  );
+}

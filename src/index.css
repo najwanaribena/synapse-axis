@@ -1,0 +1,321 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/hedvig-letters-serif/opsz.css";
+@import "@fontsource-variable/google-sans-flex/rond.css";
+@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: 'Hedvig Letters Serif Variable', Georgia, serif;
+    --font-round: 'Google Sans Flex Variable', 'Funnel Sans Variable', sans-serif;
+    --font-sans: 'Funnel Sans Variable', sans-serif;
+    --font-mono: 'Geist Mono Variable', monospace;
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --color-tag-gray: var(--tag-gray);
+    --color-tag-gray-ink: var(--tag-gray-ink);
+    --color-tag-blue: var(--tag-blue);
+    --color-tag-blue-ink: var(--tag-blue-ink);
+    --color-tag-green: var(--tag-green);
+    --color-tag-green-ink: var(--tag-green-ink);
+    --color-tag-red: var(--tag-red);
+    --color-tag-red-ink: var(--tag-red-ink);
+    --color-ai: var(--ai);
+    --color-ai-strong: var(--ai-strong);
+    --color-ai-ink: var(--ai-ink);
+    /* Tiga ukuran sudut saja: tag 6, kontrol 8, wadah 12. */
+    --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 8px;
+    --radius-xl: 12px; --radius-2xl: 16px; --radius-3xl: 16px; --radius-4xl: 6px;
+}
+
+:root {
+    color-scheme: light;
+    --tag-gray: #f0f0f1;
+    --tag-gray-ink: #4b4b52;
+    --tag-blue: #e6ebff;
+    --tag-blue-ink: #1d38d1;
+    --tag-green: #dff5e7;
+    --tag-green-ink: #12683a;
+    --tag-red: #fdeaea;
+    --tag-red-ink: #b3261e;
+    --ai: #f4f6ff;
+    --ai-strong: #e3e9ff;
+    --ai-ink: #1f3df0;
+    --background: #ffffff;
+    --foreground: #0e0e10;
+    --card: #ffffff;
+    --card-foreground: #0e0e10;
+    --popover: #ffffff;
+    --popover-foreground: #0e0e10;
+    --primary: #0e0e10;
+    --primary-foreground: #ffffff;
+    --secondary: #f3f3f4;
+    --secondary-foreground: #0e0e10;
+    --muted: #f5f5f6;
+    --muted-foreground: #66666e;
+    --accent: #f0f0f1;
+    --accent-foreground: #0e0e10;
+    --destructive: #c22b22;
+    --border: #e8e8ea;
+    --input: #dcdce0;
+    --ring: #1f3df0;
+    --sidebar: #fafafa;
+    --sidebar-foreground: #4b4b52;
+    --sidebar-accent: #ededef;
+    --sidebar-accent-foreground: #0e0e10;
+    --sidebar-border: #e8e8ea;
+    --radius: 8px;
+}
+
+.dark {
+    color-scheme: dark;
+    --tag-gray: #2f3037;
+    --tag-gray-ink: #cdcdd4;
+    --tag-blue: #27315f;
+    --tag-blue-ink: #b6c2ff;
+    --tag-green: #1d3d2b;
+    --tag-green-ink: #93e0b2;
+    --tag-red: #48231f;
+    --tag-red-ink: #ffaaa2;
+    --ai: #1e2338;
+    --ai-strong: #2b3565;
+    --ai-ink: #a3b2ff;
+    --background: #1e1f23;
+    --foreground: #ededef;
+    --card: #2d2e34;
+    --card-foreground: #ededef;
+    --popover: #2d2e34;
+    --popover-foreground: #ededef;
+    --primary: #ededef;
+    --primary-foreground: #1e1f23;
+    --secondary: #303138;
+    --secondary-foreground: #ededef;
+    --muted: #27282d;
+    --muted-foreground: #afafb9;
+    --accent: #34353c;
+    --accent-foreground: #ededef;
+    --destructive: #ff7b72;
+    --border: #393a41;
+    --input: #4a4b54;
+    --ring: #a3b2ff;
+    --sidebar: #232429;
+    --sidebar-foreground: #bdbdc6;
+    --sidebar-accent: #34353c;
+    --sidebar-accent-foreground: #ededef;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+#root { min-height: 100dvh; }
+.page { font-size: 1rem; line-height: 1.6; }
+.prose > * + * { margin-top: 0.5em; }
+.prose ul { list-style: disc; padding-left: 1.5em; }
+.prose ol { list-style: decimal; padding-left: 1.5em; }
+.prose li + li { margin-top: 0.2em; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.prose th, .prose td { padding: 0.55em 0; border-bottom: 1px solid var(--border); text-align: left; }
+.prose th { font-weight: 500; color: var(--muted-foreground); }
+.prose th:last-child, .prose td:last-child { text-align: right; }
+
+.prose h3, .prose h4 { font-weight: 600; margin-top: 1em; }
+.prose a { color: var(--ai-ink); text-decoration: underline; }
+.prose code { font-size: 0.9em; background: var(--muted); padding: 0.1em 0.3em; border-radius: 4px; }
+.prose { overflow-wrap: anywhere; }
+
+/* Slide memakai satuan cqw, jadi thumbnail dan slide besar memakai markup yang sama. */
+.slide { container-type: inline-size; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; color: #0e0e10; }
+.slide-in { height: 100%; padding: 6cqw 7cqw; display: flex; flex-direction: column; font-size: 2.7cqw; line-height: 1.4; }
+.slide-in h3 { font-size: 4.8cqw; line-height: 1.12; font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; }
+.slide-in .body { margin-top: 3.5cqw; }
+.slide-in .body ul { list-style: disc; padding-left: 1.2em; }
+.slide-in .body li + li { margin-top: 0.45em; }
+.slide-in table { width: 100%; border-collapse: collapse; }
+.slide-in th, .slide-in td { text-align: left; padding: 0.42em 0; border-bottom: 1px solid #e8e8ea; }
+.slide-in th:last-child, .slide-in td:last-child { text-align: right; }
+.slide-tabel .body { margin-top: 2cqw; }
+.slide-tabel table { font-size: 2.1cqw; line-height: 1.3; }
+.slide-cover { background: #0e0e10; color: #fff; justify-content: flex-end; }
+.slide-cover h3 { font-size: 7.5cqw; }
+.slide-angka h3 { font-size: 3.2cqw; }
+.slide-angka .body > p:first-child { font-size: 15cqw; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
+.slide-angka .body > p + p { margin-top: 2cqw; }
+
+@keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
+.arrive { animation: arrive 0.35s ease-out; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Wadah yang bisa difokus tetapi tidak punya gaya fokus sendiri, misalnya area gulir timeline. */
+:is([role="tablist"], [role="group"], [role="tabpanel"]):focus-visible { outline: 2px solid var(--ring) !important; outline-offset: 2px; }
+[role="group"]:focus-visible { outline-offset: -2px; }
+
+/* Teks yang berkilau pelan selama agent bekerja. */
+@keyframes shimmer { to { background-position: -200% 0; } }
+.shimmer { background: linear-gradient(90deg, var(--muted-foreground) 35%, var(--foreground) 50%, var(--muted-foreground) 65%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2.2s linear infinite; }
+summary::-webkit-details-marker { display: none; }
+
+/* Landing page hanya memakai enam gaya teks ini. */
+@utility t-display { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webkit-text-stroke: 0.014em currentColor; font-size: clamp(2.875rem, 5vw, 4.5rem); line-height: 1.06; letter-spacing: -0.015em; font-weight: 400; text-wrap: balance; }
+@utility t-title { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webkit-text-stroke: 0.014em currentColor; font-size: clamp(2.125rem, 3.9vw, 3.375rem); line-height: 1.1; letter-spacing: -0.015em; font-weight: 400; text-wrap: balance; }
+@utility t-row { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webkit-text-stroke: 0.014em currentColor; font-size: clamp(2rem, 3.3vw, 2.875rem); line-height: 1.1; letter-spacing: -0.015em; font-weight: 400; text-wrap: balance; }
+@utility t-heading { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webkit-text-stroke: 0.014em currentColor; font-size: clamp(1.5rem, 2.15vw, 1.875rem); line-height: 1.24; letter-spacing: -0.012em; font-weight: 400; text-wrap: balance; }
+@utility t-body { font-size: clamp(1.125rem, 1.5vw, 1.3125rem); line-height: 1.45; letter-spacing: -0.008em; color: var(--muted-foreground); text-wrap: pretty; }
+@utility t-note { font-size: 1.0625rem; line-height: 1.5; color: var(--muted-foreground); text-wrap: pretty; }
+@utility t-small { font-size: 0.9375rem; line-height: 1.5; }
+
+@utility gutter { margin-inline: auto; width: 100%; max-width: 66rem; padding-inline: 1.25rem; }
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes hop { 0%, 22% { translate: 0; } 33%, 55% { translate: calc(100% + 0.5rem); } 66%, 90% { translate: calc(200% + 1rem); } 100% { translate: 0; } }
+
+h1 { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webkit-text-stroke: 0.014em currentColor; }
+.brand, .press { font-family: var(--font-round); font-variation-settings: "ROND" 100; font-weight: 620; letter-spacing: -0.005em; }
+
+/* Sasaran sentuh yang nyaman untuk jempol. */
+@media (pointer: coarse) { .landing :is([data-slot="button"], summary) { min-height: 2.75rem; min-width: 2.75rem; } }
+
+/* Kerangka saat memuat. Latar "fixed" membuat satu kilau menyapu semua balok bersamaan. */
+.bone { background: linear-gradient(100deg, transparent 35%, color-mix(in oklab, currentColor 7%, transparent) 50%, transparent 65%) 0 0 / 200% 100% fixed, color-mix(in oklab, currentColor 7%, transparent); animation: bone 1.8s linear infinite; }
+@keyframes bone { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+.skeleton-in { animation: skeleton-in 0.25s 0.15s ease-out both; }
+@keyframes skeleton-in { from { opacity: 0; } }
+
+/* Pembukaan landing: latar, judul per baris, perangkat 3D, teks, tombol, lalu header. --d adalah jedanya. */
+.landing { --soft: linear(0, 0.024, 0.081, 0.157, 0.241, 0.327, 0.41, 0.488, 0.559, 0.623, 0.679, 0.728, 0.771, 0.808, 0.839, 0.866, 0.888, 0.907, 0.923, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.98, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 1); --spring: linear(0, 0.062, 0.213, 0.408, 0.61, 0.795, 0.946, 1.055, 1.124, 1.157, 1.162, 1.146, 1.118, 1.086, 1.053, 1.025, 1.002, 0.987, 0.977, 0.974, 0.974, 0.977, 0.982, 0.988, 0.993, 0.997, 1.001, 1.003, 1.004, 1.004, 1.004, 1.003, 1); }
+.line { display: inline-block; overflow: clip; padding: 0.12em 0.06em 0.24em; margin: -0.12em -0.06em -0.24em; }
+.line > span { display: inline-block; animation: line-in 0.71s var(--soft) var(--d) backwards, fade-in 0.45s var(--d) backwards; }
+.enter { animation: enter 0.81s var(--soft) var(--d, 0s) backwards, fade-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) backwards; }
+.enter-spring { --y: 16px; --s: 0.92; animation-duration: 0.92s, 0.45s; animation-timing-function: var(--spring), ease; }
+.landing .hero-tint::before { animation: fade-in 1.4s backwards; }
+@keyframes line-in { from { transform: translateY(150%); } }
+@keyframes enter { from { transform: translateY(var(--y, 22px)) scale(var(--s, 1)); } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Panel biru di belakang jendela produk pada hero. */
+.hero-tint, .dusk, .night { position: relative; isolation: isolate; }
+/* Pola titik dither: latarnya putih, titiknya tegas, dan warnanya sangat muda. Memakai gambar biasa, bukan mask, sebab mask dihitung ulang tiap kali ada yang bergerak di atasnya. */
+.hero-tint { background: #fff; }
+.hero-tint::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/dither/hero-corner.webp) 100% 0 / 576px 375px no-repeat; }
+@media (min-width: 64rem) { .hero-tint::before { background-size: 1152px 750px; } }
+/* Bagian obrolan berlatar biru muda dari ujung ke ujung, dengan tepi titik-titik. */
+.dusk { margin-bottom: 6rem; background: #ecf1ff; }
+.dusk::before, .dusk::after { content: ""; position: absolute; inset-inline: 0; z-index: -1; height: 144px; background: url(/dither/sky-in.webp) 50% 100% / 1440px 144px repeat-x #fff; pointer-events: none; }
+.dusk::before { top: 0; } .dusk::after { top: 100%; transform: scaleY(-1); }
+.dusk > section { padding-top: 11rem; scroll-margin-top: -4.5rem; }
+.night { --night: #15161c; margin-block: 192px; background: var(--night); }
+.night::before, .night::after { content: ""; position: absolute; inset-inline: 0; z-index: -1; height: 192px; background: url(/dither/night-edge.webp) 50% 100% / 1440px 192px repeat-x; pointer-events: none; }
+.night::before { bottom: 100%; } .night::after { top: 100%; transform: scaleY(-1); }
+.night > section { padding-block: 2.5rem 1rem; scroll-margin-top: 3rem; }
+.hero-tint, #cara, #agent { --muted-foreground: #474b5c; }
+
+/* Kartu berwarna lembut dengan tekstur titik di sudutnya. Warnanya mengikuti warna agent. */
+.tint-blue { --tint: light-dark(#edf1ff, #222946); --dot: #1f3df0; }
+.tint-green { --tint: light-dark(#e5f7ed, #1d3029); --dot: #149a62; }
+.tint-pink { --tint: light-dark(#ffecf4, #38242f); --dot: #e04a8d; }
+.tint-violet { --tint: light-dark(#f0ecff, #2a2546); --dot: #7a55ff; }
+.tint-amber { --tint: light-dark(#fff3d6, #362d1b); --dot: #ee9a16; }
+[class*="tint-"]:not(.hero-tint) { background-color: var(--tint); }
+.tint { position: relative; isolation: isolate; border: 1.5px solid color-mix(in oklab, var(--tint), var(--dot) 22%); box-shadow: 0 6px 0 color-mix(in oklab, var(--tint), var(--dot) 48%); }
+.tint::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--dot); opacity: 0.2; mask: url(/dither/card.webp) 100% 0 / 720px 510px no-repeat; pointer-events: none; }
+
+/* Tombol kapsul seperti permen: kilau di atas, bibir tebal di bawah. Naik memantul saat didekati, turun cepat saat ditekan. */
+.press { position: relative; border: 0; border-radius: 999px; cursor: pointer; box-shadow: inset 0 0 0 1px #ffffff33, inset 0 -8px 12px -8px var(--side), 0 5px 0 var(--side), 0 9px 10px -5px #14151840; transition: translate 0.7s cubic-bezier(0.3, 1.5, 0.45, 1), box-shadow 0.7s cubic-bezier(0.3, 1.5, 0.45, 1); }
+.press::before { content: ""; position: absolute; inset: 3px 12px auto; height: 42%; border-radius: 999px; background: linear-gradient(#ffffff85, #ffffff08); pointer-events: none; }
+.press:hover { translate: 0 -3px; box-shadow: inset 0 0 0 1px #ffffff33, inset 0 -8px 12px -8px var(--side), 0 7px 0 var(--side), 0 14px 14px -6px #14151838; }
+.press:active { translate: 0 4px; box-shadow: inset 0 0 0 1px #ffffff33, inset 0 -8px 12px -8px var(--side), 0 1px 0 var(--side), 0 2px 3px #14151833; transition: 70ms cubic-bezier(0.3, 0.7, 0.4, 1); }
+.press-blue { --side: #1329b4; color: #fff; background: linear-gradient(#5674ff, #2542f5); }
+.press-white { --side: #c3cdf0; color: #0e0e10; background: linear-gradient(#fff, #eef2ff); }
+.press-soft { --side: light-dark(#c8d3fb, #1c2348); color: var(--foreground); background: linear-gradient(light-dark(#f7f9ff, #444e86), light-dark(#e6ecff, #363f70)); }
+.dark .press-soft::before { opacity: 0.35; }
+
+.press-small { height: 2.125rem; padding-inline: 1rem; box-shadow: inset 0 0 0 1px #ffffff33, 0 2px 0 var(--side); }
+.press-small:hover { translate: 0 -1px; box-shadow: inset 0 0 0 1px #ffffff33, 0 3px 0 var(--side); }
+.press-small:active { translate: 0 1px; box-shadow: inset 0 0 0 1px #ffffff33, 0 1px 0 var(--side); }
+
+/* Gaya tombol di atas menimpa ring bawaan, jadi fokus keyboard memakai outline. */
+.press:focus-visible, .ask-pill:focus-visible { outline: 3px solid #1f3df0; outline-offset: 3px; }
+.night :focus-visible { outline-color: #a3b2ff; }
+.press-white:focus-visible, .press-blue:focus-visible { outline-color: light-dark(#0e0e10, #fff); }
+
+/* Kedalaman berasal dari bibir tebal di bawah kartu, bukan bayangan yang dikaburkan. */
+.slab { border: 1.5px solid light-dark(#e1e4e9, #34363a); box-shadow: 0 5px 0 light-dark(#d3daea, #0a0b0e); }
+.pill { transition: box-shadow 0.25s; } .pill-away { box-shadow: 0 1px 2px #14151814, 0 6px 22px #1415181f; }
+.ask-pill { background: #fff; border: 1.5px solid #e1e4e9; box-shadow: 0 2px 0 #d5dcea; transition: translate 0.4s cubic-bezier(0.3, 1.5, 0.45, 1); }
+.ask-pill:hover { translate: 0 -2px; } .ask-pill:active { translate: 0 1px; } .ask-pill[aria-pressed="true"] { background: #141518; border-color: #141518; color: #fff; box-shadow: none; }
+
+/* Wajah agent, isi panel yang memantul masuk, dan titik-titik saat agent bekerja. */
+.face-glad { opacity: 0; }
+.face:hover .face-glad, button:hover > .face .face-glad, button[aria-pressed="true"] > .face .face-glad { opacity: 1; }
+.face:hover .face-calm:not(:only-child), button:hover > .face .face-calm:not(:only-child), button[aria-pressed="true"] > .face .face-calm:not(:only-child) { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .face { transition: scale 0.4s cubic-bezier(0.3, 2.2, 0.5, 1); transform-origin: 50% 90%; }
+  .face:hover, button:hover > .face { scale: 1.1; }
+  .pop { animation: pop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+  .bob { animation: bob 1.4s ease-in-out infinite alternate; }
+  .board-card { animation: bob 2.2s ease-in-out infinite alternate; }
+}
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes bob { to { transform: translateY(-9px); } }
+
+/* Gantungan 3D berayun dari cincinnya, dan elemen data-rise naik saat pertama terlihat. */
+.charm { transform-origin: 50% 9%; }
+.garland svg { mask: linear-gradient(90deg, transparent, #000 5% 95%, transparent); }
+.chat-card { background: linear-gradient(160deg, #e6edff, #f6f8ff 70%); border: 1.5px solid #cfdafc; box-shadow: 0 6px 0 #9db6f8; }
+.wordmark { mask: url(/dither/sink.webp) 0 0 / 100% 100% no-repeat; } .wordmark text { font: 700 270px var(--font-round); font-variation-settings: "ROND" 100; }
+/* Yang di luar layar tidak perlu bergerak. */
+[data-far] * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .hang { transform-origin: 50% 4%; } .hang .charm { transition: scale 0.5s cubic-bezier(0.3, 1.8, 0.5, 1); } .hang:hover .charm { scale: 1.14; }
+  .home img { transition: rotate 0.7s cubic-bezier(0.3, 1.5, 0.45, 1); } .home:hover img { rotate: 72deg; }
+  .garland .charm { animation: sway 3.4s ease-in-out infinite alternate; }
+  li:hover > div > .charm { animation: swing 1.3s ease-out; }
+  [data-rise] { transition: opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), translate 0.81s var(--soft); }
+  [data-rise]:not([data-seen]) { opacity: 0; translate: 0 26px; }
+}
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes swing { 0%, 100% { transform: none; } 20% { transform: rotate(16deg); } 45% { transform: rotate(-11deg); } 70% { transform: rotate(6deg); } 86% { transform: rotate(-2deg); } }
+
+/* Percakapan muncul berurutan: pertanyaan dulu, lalu jawabannya. */
+@media (prefers-reduced-motion: no-preference) {
+  .talk > p { opacity: 0; transform: translateY(14px) scale(0.97); transition: opacity 0.4s, transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .talk > p:first-child { transform-origin: right; } .talk > p:last-child { transform-origin: left; transition-delay: 0.5s; }
+  .talk-on > p { opacity: 1; transform: none; }
+}
