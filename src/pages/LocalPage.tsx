@@ -46,9 +46,15 @@ function Local({ id, view, user, store }: { id: string; view?: string; user: Use
   ] } };
   const projects = listLocal(user);
   const confirm = () => { if (asking === "reset") { store.reset(); toast.success("Data contoh sudah kembali seperti semula"); } else { removeLocal(user, id); toast("Project dihapus"); navigate(`/app/${org.id}`); } };
+  // Satu orang bisa mencoba peran lain, supaya beda hak Ketua dan Anggota terlihat tanpa akun kedua.
+  const people = project.members.length > 1 && <DropdownMenuRadioGroup value={me.id} onValueChange={setMeId}>{project.members.map((m) => <DropdownMenuRadioItem key={m.id} value={m.id}>{m.name} ({m.role})</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup>;
+  const self = project.members.find((m) => m.id === user.id);
+  const banner = self && me.id !== self.id && (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b bg-ai px-4 py-2 text-sm"><Eye aria-hidden className="size-4 text-ai-ink max-sm:hidden" /><p className="min-w-0 flex-1 text-pretty">Kamu melihat sebagai <span className="font-semibold">{me.name}</span>. {me.role === "Ketua" ? "Ketua bisa menyetujui draf." : "Anggota bisa meminta draf, tetapi hanya Ketua yang menyetujuinya."}</p><Button variant="outline" size="sm" onClick={() => setMeId(self.id)}>Kembali ke {self.name.split(" ")[0]}</Button></div>
+  );
   return (
     <>
-      <WorkspaceShell project={project} me={me} mode="demo" invite={invite} send={send} online={nobody} org={org.name} settings={settings} onDelete={() => setAsking("hapus")} view={resolveView(project, view)} onView={(v) => navigate(`/p/${id}/${v}`)}
+      <WorkspaceShell banner={banner} peeking={!!banner} peek={people && <><DropdownMenuLabel>Lihat sebagai</DropdownMenuLabel>{people}<p className="px-2 pt-1 pb-2 text-xs text-pretty text-muted-foreground">Coba project ini dari sisi anggota lain. Ketua menyetujui draf, Anggota meminta dan mengerjakan.</p></>} project={project} me={me} mode="demo" invite={invite} send={send} online={nobody} org={org.name} settings={settings} onDelete={() => setAsking("hapus")} view={resolveView(project, view)} onView={(v) => navigate(`/p/${id}/${v}`)}
         projects={<>
           <DropdownMenuRadioGroup value={id} onValueChange={(next) => navigate(`/p/${next}`)}>{orgs.map((o) => <Fragment key={o.id}>{projects.some((p) => orgOf(orgs, p.id) === o) && <DropdownMenuLabel>{o.name}</DropdownMenuLabel>}{projects.filter((p) => orgOf(orgs, p.id) === o).map((p) => <DropdownMenuRadioItem key={p.id} value={p.id}><span aria-hidden>{p.icon}</span> {p.name}</DropdownMenuRadioItem>)}</Fragment>)}</DropdownMenuRadioGroup>
           <DropdownMenuSeparator />
@@ -57,7 +63,7 @@ function Local({ id, view, user, store }: { id: string; view?: string; user: Use
           {canCreate(org, user.id) && <DropdownMenuItem onSelect={() => navigate(`/new?org=${org.id}`)}><Plus /> Project baru</DropdownMenuItem>}
         </>}
         menu={<>
-          {project.members.length > 1 && <DropdownMenuSub><DropdownMenuSubTrigger><Eye /> Lihat sebagai</DropdownMenuSubTrigger><DropdownMenuSubContent><DropdownMenuRadioGroup value={me.id} onValueChange={setMeId}>{project.members.map((m) => <DropdownMenuRadioItem key={m.id} value={m.id}>{m.name} ({m.role})</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuSubContent></DropdownMenuSub>}
+          {people && <DropdownMenuSub><DropdownMenuSubTrigger><Eye /> Lihat sebagai</DropdownMenuSubTrigger><DropdownMenuSubContent>{people}</DropdownMenuSubContent></DropdownMenuSub>}
           <DropdownMenuItem onSelect={() => navigate(`/p/${id}/profil`)}><Settings /> Pengaturan akun</DropdownMenuItem>
           {sample && <DropdownMenuItem onSelect={() => setAsking("reset")}><RotateCcw /> Kembalikan data contoh</DropdownMenuItem>}
           <DropdownMenuItem onSelect={() => askLogout()}><LogOut /> Keluar</DropdownMenuItem>

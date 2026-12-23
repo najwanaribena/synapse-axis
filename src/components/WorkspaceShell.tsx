@@ -1,5 +1,5 @@
 import { isChannel, type Project } from "@/shared";
-import { ChevronLeft, Menu, MessagesSquare, Settings2, UserPlus } from "lucide-react";
+import { ChevronDown, ChevronLeft, Menu, MessagesSquare, Settings2, UserPlus } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useAppLook } from "@/lib/theme";
 import { useMedia } from "@/lib/useMedia";
@@ -27,7 +27,7 @@ import { TaskSheet } from "./tasks/TaskSheet";
 import { TeamDialog } from "./TeamDialog";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./ui/button";
-import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
 
 type OnView = (id: string) => void;
@@ -50,9 +50,9 @@ function BottomBar({ view, onView, onMenu }: { view: string; onView: OnView; onM
   return <nav aria-label="Menu utama" className="bottom-bar shrink-0 border-t bg-background"><div className="flex px-1">{sections.slice(0, 4).map((s) => <Tab key={s.id} {...s} />)}<button type="button" className={tab} aria-current={more ? "page" : undefined} onClick={onMenu}><Menu aria-hidden className="size-5" />Lainnya</button></div></nav>;
 }
 
-interface Props extends Omit<Workspace, "openResult" | "openTask"> { view: string; onView: OnView; projects: ReactNode; menu: ReactNode; banner?: ReactNode; /** Nama organisasinya, dan pengaturan akun serta organisasi yang tidak bergantung pada project. */ org?: string; settings: { personal: SettingsGroup; org?: SettingsGroup }; onDelete?: () => void }
+interface Props extends Omit<Workspace, "openResult" | "openTask"> { view: string; onView: OnView; projects: ReactNode; menu: ReactNode; banner?: ReactNode; /** Pilihan "Lihat sebagai", hanya untuk data contoh. */ peek?: ReactNode; /** Sedang melihat sebagai orang lain. Call orang itu tidak ikut dibuka, supaya mikrofon tidak menyala. */ peeking?: boolean; /** Nama organisasinya, dan pengaturan akun serta organisasi yang tidak bergantung pada project. */ org?: string; settings: { personal: SettingsGroup; org?: SettingsGroup }; onDelete?: () => void }
 
-export function WorkspaceShell({ view, onView, projects, menu, banner, org, settings, onDelete, ...base }: Props) {
+export function WorkspaceShell({ view, onView, projects, menu, banner, peek, peeking, org, settings, onDelete, ...base }: Props) {
   useAppLook();
   const { project, online, me } = base;
   const wide = useMedia("(min-width: 768px)"), dockChat = useMedia("(min-width: 1180px)");
@@ -95,6 +95,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
     { id: "project", label: "Umum", Icon: groupIcons.project, panel: <ProjectGeneral onDelete={onDelete} /> },
     { id: "anggota", label: "Anggota", Icon: groupIcons.people, panel: <ProjectPeople /> },
   ] }, ...(settings.org ? [settings.org] : [])];
+  const faces = <ul aria-label="Anggota tim" className={`-space-x-1.5 px-1 ${peek ? "flex" : "hidden @4xl:flex"}`}>{team.slice(0, 5).map((m) => <li key={m.id} title={`${m.name}, ${m.role}${onlineIds.has(m.id) ? ", sedang online" : ""}`} className={`rounded-full ring-2 ${onlineIds.has(m.id) ? "ring-[#2c9a5b]" : "ring-background"}`}><ActorAvatar project={project} id={m.id} size="default" /><span className="sr-only">{m.name}{onlineIds.has(m.id) && ", sedang online"}</span></li>)}</ul>;
   const openNotes = () => { if (!dockChat) setChatOpen(false); openView("catatan"); };
   const panelOpen = chatOpen && view !== "obrolan";
   const chat = <ChatPanel place={place} go={setPlace} onClose={() => setChatOpen(false)} onOpenNotes={openNotes} />;
@@ -108,9 +109,9 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-[1.25rem] md:border md:shadow-[0_3px_0_var(--lip)]">
           <header className="@container flex h-14 shrink-0 items-center gap-1.5 border-b px-3 text-sm md:px-4">
             {output ? <Button variant="ghost" onClick={() => openView("dokumen")}><ChevronLeft /> Dokumen</Button> : !wide && <p className="min-w-0 truncate px-1 text-base font-semibold"><span aria-hidden>{project.icon}</span> {project.name}</p>}
-            <div className={output || !wide ? "ml-auto shrink-0" : ""}><Finder onView={openView} /></div>
+            <div className={output || !wide ? "ml-auto shrink-0" : ""}><Finder onView={openView} onUnit={(outputId, unitId) => { onView(outputId); setFocus({ unitId }); }} onChat={(thread, root) => { setPlace({ thread, root }); openView("obrolan"); }} /></div>
             <div className="flex shrink-0 items-center gap-1.5 md:ml-auto">
-            <ul aria-label="Anggota tim" className="hidden -space-x-1.5 px-1 @4xl:flex">{team.slice(0, 5).map((m) => <li key={m.id} title={`${m.name}, ${m.role}${onlineIds.has(m.id) ? ", sedang online" : ""}`} className={`rounded-full ring-2 ${onlineIds.has(m.id) ? "ring-[#2c9a5b]" : "ring-background"}`}><ActorAvatar project={project} id={m.id} size="default" /><span className="sr-only">{m.name}{onlineIds.has(m.id) && ", sedang online"}</span></li>)}</ul>
+            {peek ? <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" className="hidden pr-2.5 pl-1 @4xl:inline-flex" aria-label="Lihat sebagai anggota lain">{faces}<span className="hidden @5xl:inline">Lihat sebagai</span><ChevronDown className="text-muted-foreground" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-72">{peek}</DropdownMenuContent></DropdownMenu> : faces}
             {wide && <Button variant="outline" aria-label="Undang anggota" onClick={() => setTeamOpen(true)}><UserPlus /><span className="hidden @4xl:inline">Undang</span></Button>}
             {wide && <ThemeToggle />}
             <Notices onOpen={({ taskId: id, view: target, thread, root }) => { if (target === "obrolan") { setPlace({ thread: thread ?? "grup", root }); openView("obrolan"); } else if (id && project.tasks.some((t) => t.id === id)) { target ? workspace.openResult(id) : setTaskId(id); } else if (target) openView(target); }} />
@@ -118,7 +119,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
             </div>
           </header>
           {banner}
-          <CallBar camera={camera} onOpenNotes={openNotes} />
+          {!peeking && <CallBar camera={camera} onOpenNotes={openNotes} />}
           <main ref={main} className="min-h-0 flex-1 overflow-y-auto">{output ? <OutputView key={output.id} output={output} focus={focus} /> : view === "obrolan"
             ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={(thread, withCamera) => { setCamera(withCamera); void base.send({ type: "call.join", thread }); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</main>
           {output && output.units.length > 0 && <div className="px-4 pt-2 pb-4 sm:px-8"><div className="mx-auto max-w-3xl"><AskBar key={output.id} outputId={output.id} /></div></div>}
