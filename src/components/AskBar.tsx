@@ -1,6 +1,7 @@
 import { isActive } from "@/shared";
 import { ArrowUp, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { ideasFor } from "@/state/demoAnswers";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { RunCard } from "./RunCard";
@@ -28,14 +29,14 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
   };
   const submit = (e?: FormEvent) => { e?.preventDefault(); void ask(text.trim()); };
   const filled = project.outputs.some((o) => o.units.length > 0);
-  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : mode === "demo" ? project.id !== "hackathon" ? [] : ["Tulis bagian risiko", "Persingkat latar belakang", ...(outputId ? [] : ["Bagi persiapan jadi tugas"])] : filled ? ["Tulis bagian risiko", ...(outputId ? ["Periksa bahasanya"] : ["Bagi persiapan jadi tugas"])] : [];
+  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : mode === "demo" ? project.id !== "hackathon" ? ideasFor(project) : ["Tulis bagian risiko", "Apa saja yang tertahan?", "Bagi persiapan jadi tugas"] : filled ? ["Tulis bagian risiko", ...(outputId ? ["Periksa bahasanya"] : ["Bagi persiapan jadi tugas"])] : [];
 
   return (
     <div className="w-full">
       {run && run.id !== dismissed && (
         <div className="arrive mb-2 flex gap-3 rounded-xl border bg-popover p-3 text-sm shadow-sm">
           <ActorAvatar project={project} id={run.agentId} />
-          <div className="max-h-44 min-w-0 flex-1 overflow-y-auto"><RunCard project={project} run={run} me={me.id} onOpen={openResult} onCancel={(runId) => void send({ type: "run.cancel", runId })} /></div>
+          <div className="max-h-80 min-w-0 flex-1 overflow-y-auto"><RunCard project={project} run={run} me={me.id} onOpen={openResult} onCancel={(runId) => void send({ type: "run.cancel", runId })} /></div>
           {!isActive(run) && <Button variant="ghost" size="icon-xs" aria-label="Tutup jawaban" onClick={() => setDismissed(run.id)}><X /></Button>}
         </div>
       )}

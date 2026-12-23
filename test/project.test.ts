@@ -1,4 +1,5 @@
 import { planDemoRun } from "../src/state/demoPlans";
+import { clashesOf } from "../src/state/clashes";
 import { toCsv, toIcs } from "../src/lib/export";
 import { describe, expect, test } from "bun:test";
 import { apply, beginRun, type Command, createSample, diffOutput, failInterrupted, finishRun, type Project, serializeOutput, upgrade } from "../src/shared";
@@ -194,4 +195,31 @@ describe("anggota dan saluran agent", () => {
     const ask = (thread: string) => apply(createSample(), "sari", { type: "message.send", thread, text: "Kapan mulai?" }).runs.length;
     expect([ask("tanya"), ask("sponsor")]).toEqual([2, 1]);
   });
+});
+
+describe("agent simulasi", () => {
+  const ask = (p: Project, text: string) => { const next = apply(p, "rina", { type: "message.send", thread: "grup", text: `@synapse ${text}` }); return planDemoRun(next, next.runs.at(-1)!); };
+  test("pertanyaan dijawab dari data project dan tidak membuat apa-apa", () => {
+    for (const [text, part] of [["apa saja tugas yang tertahan?", "Minta izin pemakaian aula"], ["siapa yang tugasnya paling banyak?", "memegang"], ["tugas budi apa saja", "Pesan konsumsi"], ["sejauh mana progresnya?", "16 dari 31"], ["berapa anggaran acaranya?", "Rp45.000.000"], ["jadwal bentrok ga?", "di tanggal yang sama"]]) {
+      const plan = ask(createSample(), text);
+      expect(plan.reply).toContain(part); expect(plan.tasks).toEqual([]); expect(plan.changes).toEqual([]);
+    }
+  });
+  test("permintaan bebas menjadi draf, teks, atau tugas", () => {
+    expect(ask(createSample(), "buat bagian penutup proposal").changes[0].content.heading).toBe("Penutup");
+    expect(ask(createSample(), "Bagi persiapan jadi tugas").tasks).toHaveLength(3);
+    const caption = ask(createSample(), "Buatkan caption Instagram untuk pembukaan pendaftaran");
+    expect(caption.reply).toContain("Pendaftaran gratis."); expect(caption.reply).not.toContain("Rp45"); expect(caption.changes).toEqual([]);
+  });
+  test("bahan yang tidak ada diakui, bukan dikarang", () => {
+    expect(ask(createSample(), "apa rencana kalau hujan?").reply).toContain("belum menemukan");
+    expect(ask(createSample(), "tulis bagian strategi drone").reply).toContain("Catatan belum membahas ini");
+  });
+});
+
+test("jadwal bentrok: tugas yang ditunggu belum selesai, dan satu orang dengan dua tugas", () => {
+  const p = createSample(), late = run(p, "rina", { type: "task.update", taskId: "t3", patch: { due: "2099-01-01" } });
+  expect(clashesOf(p).every((c) => c.tasks[0].owner === c.tasks[1].owner)).toBe(true);
+  expect(clashesOf(late).some((c) => c.text.includes("mulai sebelum"))).toBe(true);
+  expect(clashesOf(run(p, "rina", { type: "task.update", taskId: "t22", patch: { status: "selesai" } })).some((c) => c.id.includes("t22"))).toBe(false);
 });

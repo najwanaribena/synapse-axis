@@ -45,7 +45,7 @@ function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; outputI
 function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
   const { project, me, mode, send } = useWorkspace();
   const { heading } = currentContent(unit);
-  const prepared: string[] = demoActions(unit.id);
+  const prepared: string[] = demoActions(project, unit);
   const actions = quickActions.filter((a) => mode === "live" || prepared.includes(a.id));
   const ask = (prompt: string) => send({ type: "run.start", agentId: project.agents[0].id, prompt: `${prompt} (${heading})`, outputId, unitId: unit.id });
   const canRestore = !unit.draft && unit.history.length > 0 && me.role === "Ketua";
@@ -56,7 +56,7 @@ function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel>Minta Synapse</DropdownMenuLabel>
           {actions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void ask(a.prompt).then((ok) => ok && toast("Permintaan dikirim ke Synapse"))}>{a.label}</DropdownMenuItem>)}
-          {actions.length === 0 && <DropdownMenuItem disabled>Belum disiapkan untuk data contoh</DropdownMenuItem>}
+          {actions.length === 0 && <DropdownMenuItem disabled>Tidak ada yang perlu diubah</DropdownMenuItem>}
           {canRestore && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void send({ type: "unit.restore", outputId, unitId: unit.id })}>Kembalikan versi sebelumnya</DropdownMenuItem></>}
         </DropdownMenuContent>
       </DropdownMenu>
