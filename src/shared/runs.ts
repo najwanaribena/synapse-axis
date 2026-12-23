@@ -1,4 +1,5 @@
-import { log, mapOutput, mapTask, nameOf, newTask, settleTask } from "./apply";
+import { addTasks, log, mapOutput, mapTask, nameOf, newTask, settleTask, uid } from "./apply";
+import { notify } from "./notices";
 import type { ChangedUnit } from "./outputs";
 import type { ActorId, Priority, Project, Run } from "./types";
 
@@ -33,13 +34,18 @@ export function finishRun(p: Project, id: string, result: RunResult): Project {
     });
     next = log(next, run.agentId, `mengirim draf ${result.changes.map((c) => c.content.heading).join(", ").slice(0, 120)}`);
   }
+  const about = next.tasks.find((t) => t.id === run.aboutTaskId);
+  if (about && result.reply) next = mapTask(next, about.id, { comments: [...about.comments, { id: uid(), from: run.agentId, text: result.reply, at: Date.now() }].slice(-100) });
   // Draf lama yang tergantikan tidak perlu direview lagi.
   for (const taskId of replacedTasks) next = settleTask(next, taskId);
   if (result.tasks.length) {
-    next = { ...next, tasks: [...result.tasks.map((t) => newTask(t, run.agentId)), ...next.tasks] };
+    next = addTasks(next, result.tasks.map((t) => newTask(t, run.agentId)));
     next = log(next, run.agentId, `membagi pekerjaan menjadi ${result.tasks.length} tugas`);
   }
-  return settleTask(next, run.taskId);
+  // Pertanyaan biasa cukup dijawab di obrolan, jadi tugas sementaranya tidak ditinggal di papan.
+  const answered = run.ownTask && !result.changes.length && !result.tasks.length;
+  next = answered ? { ...next, tasks: next.tasks.filter((t) => t.id !== run.taskId) } : settleTask(next, run.taskId);
+  return notify(p, next, run.agentId);
 }
 
 export function failRun(p: Project, id: string, reason: string): Project {

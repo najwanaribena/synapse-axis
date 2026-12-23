@@ -1,5 +1,7 @@
+import { planDemoRun } from "../src/state/demoPlans";
+import { toCsv, toIcs } from "../src/lib/export";
 import { describe, expect, test } from "bun:test";
-import { apply, beginRun, type Command, createSample, diffOutput, failInterrupted, finishRun, type Project, serializeOutput } from "../src/shared";
+import { apply, beginRun, type Command, createSample, diffOutput, failInterrupted, finishRun, type Project, serializeOutput, upgrade } from "../src/shared";
 
 const run = (p: Project, actor: string, ...commands: Command[]) => commands.reduce((acc, c) => apply(acc, actor, c), p);
 const proposal = (p: Project) => p.outputs[0];
@@ -11,9 +13,9 @@ describe("berkas hasil", () => {
   });
   test("mengenali bagian yang diubah, diganti judulnya, dan baru", () => {
     const o = proposal(createSample());
-    const text = serializeOutput(o).replace("## Strategi {#strategi}", "## Cara menjual {#strategi}") + "\n## Risiko\n\nIzin terlambat.\n";
+    const text = serializeOutput(o).replace("## Rencana acara {#strategi}", "## Susunan acara {#strategi}") + "\n## Risiko\n\nIzin terlambat.\n";
     const changes = diffOutput(o, text);
-    expect(changes.map((c) => c.content.heading)).toEqual(["Cara menjual", "Risiko"]);
+    expect(changes.map((c) => c.content.heading)).toEqual(["Susunan acara", "Risiko"]);
     expect(changes[0].unitId).toBe("strategi");
   });
   test("slide yang rusak ditolak", () => { expect(() => diffOutput(createSample().outputs[1], "bukan json")).toThrow(); });
@@ -60,5 +62,136 @@ describe("tugas", () => {
     expect(() => apply(p, "budi", { type: "task.add", task: { title: "Coba", owner: "orang-lain" } })).toThrow("Penanggung jawab");
     expect(() => apply(p, "rina", { type: "task.update", taskId: "t1", patch: { status: "selesai" } })).toThrow("punya draf");
     expect(() => apply(p, "penyusup", { type: "task.delete", taskId: "t1" })).toThrow("bukan anggota");
+  });
+});
+
+describe("sprint dan kelompok", () => {
+  test("menyelesaikan sprint memindahkan sisanya dan mencatat hasilnya", () => {
+    let p = createSample();
+    expect(() => apply(p, "budi", { type: "sprint.complete", sprintId: "s3", moveTo: "s4" })).toThrow("Hanya Ketua");
+    expect(() => apply(p, "rina", { type: "sprint.start", sprintId: "s4" })).toThrow("Selesaikan Sprint 3");
+    p = run(p, "rina", { type: "sprint.complete", sprintId: "s3", moveTo: "s4" }, { type: "sprint.start", sprintId: "s4" });
+    expect(p.sprints.find((s) => s.id === "s3")).toMatchObject({ state: "selesai", completed: 3 });
+    expect(p.tasks.find((t) => t.id === "t2")?.sprintId).toBe("s4");
+    expect(p.sprints.find((s) => s.id === "s4")).toMatchObject({ state: "aktif", committed: 10 });
+  });
+  test("kelompok tidak bisa masuk sprint, dan menghapusnya melepas isinya", () => {
+    const p = createSample();
+    expect(() => apply(p, "rina", { type: "task.add", task: { title: "Coba", owner: "rina", type: "epic", sprintId: "s4" } })).toThrow("Kelompok");
+    const next = apply(p, "rina", { type: "task.delete", taskId: "web" });
+    expect(next.tasks.find((t) => t.id === "t21")?.epicId).toBe("");
+  });
+  test("tugas baru mendapat nomor berikutnya", () => {
+    const p = createSample(), next = apply(p, "budi", { type: "task.add", task: { title: "Coba", owner: "budi" } });
+    expect(next.tasks[0].no).toBe(p.lastNo + 1);
+    expect(new Set(next.tasks.map((t) => t.no)).size).toBe(next.tasks.length);
+  });
+  test("data lama dilengkapi saat dibuka", () => {
+    const { key: _, sprints: __, rules: ___, lastNo: ____, ...old } = createSample();
+    const p = upgrade({ ...old, tasks: old.tasks.map(({ no: _n, type: _t, epicId: _e, sprintId: _s, ...t }) => t) } as unknown as Project);
+    expect(p).toMatchObject({ key: "HACK", sprints: [], rules: [] });
+    expect(upgrade(p)).toBe(p);
+  });
+});
+
+describe("otomasi", () => {
+  test("masalah baru langsung diperiksa, dan jawabannya menjadi komentar", () => {
+    let p = apply(createSample(), "budi", { type: "task.add", task: { title: "Halaman kosong", owner: "dimas", type: "bug" } });
+    const bug = p.tasks.find((t) => t.title === "Halaman kosong")!, r = p.runs.at(-1)!;
+    expect(r).toMatchObject({ agentId: "reviewer", aboutTaskId: bug.id, state: "antre" });
+    p = finishRun(beginRun(p, r.id), r.id, { reply: "Tambahkan langkahnya.", tasks: [], changes: [] });
+    expect(p.tasks.find((t) => t.id === bug.id)?.comments.at(-1)).toMatchObject({ from: "reviewer", text: "Tambahkan langkahnya." });
+  });
+  test("aturan yang dimatikan tidak jalan", () => {
+    const p = run(createSample(), "budi", { type: "rule.toggle", ruleId: "o1", enabled: false }, { type: "task.add", task: { title: "Halaman kosong", owner: "dimas", type: "bug" } });
+    expect(p.runs).toHaveLength(1);
+  });
+  test("tertahan menaikkan prioritas", () => {
+    const p = apply(createSample(), "budi", { type: "task.update", taskId: "t26", patch: { blocked: "Menunggu juri" } });
+    expect(p.tasks.find((t) => t.id === "t26")).toMatchObject({ priority: "tinggi", blocked: "Menunggu juri" });
+  });
+});
+
+describe("unduhan", () => {
+  test("isi yang mirip rumus tidak dijalankan Excel, dan baris ICS tidak lebih dari 75 byte", () => {
+    const p = apply(createSample(), "budi", { type: "task.add", task: { title: '=1+1 "coba", ya', owner: "budi", due: "2027-01-31" } });
+    expect(toCsv(p, p.tasks.slice(0, 1))).toContain(`"'=1+1 ""coba"", ya"`);
+    const ics = toIcs(p, [{ ...p.tasks[0], title: "é".repeat(100) }]);
+    expect(ics).toContain("DTEND;VALUE=DATE:20270201");
+    expect(ics.split("\r\n").every((l) => new TextEncoder().encode(l).length <= 75)).toBe(true);
+  });
+});
+
+describe("pemberitahuan", () => {
+  const to = (p: Project, id: string) => p.notices.filter((n) => n.to === id).map((n) => n.text);
+  const quiet = () => ({ ...createSample(), notices: [] });
+  test("sampai ke orang yang berkepentingan, bukan ke pelakunya", () => {
+    let p = run(quiet(), "rina", { type: "task.add", task: { title: "Pesan kaus", owner: "sari" } }, { type: "task.add", task: { title: "Pesan topi", owner: "rina" } });
+    expect(to(p, "sari")).toEqual(['memberimu tugas "Pesan kaus"']);
+    expect(p.notices).toHaveLength(1);
+    p = apply(p, "sari", { type: "task.comment", taskId: p.tasks[1].id, text: "Ukuran apa?" });
+    expect(to(p, "rina")).toEqual(['mengomentari "Pesan kaus"']);
+    p = apply(p, "budi", { type: "message.send", thread: "grup", text: "@dimas tolong cek" });
+    expect(to(p, "dimas")[0]).toStartWith("menyebutmu di obrolan");
+  });
+  test("peminta tahu drafnya diputuskan", () => {
+    const p = apply(quiet(), "rina", { type: "draft.approve", outputId: "proposal", unitId: "anggaran" });
+    expect(to(p, "budi")).toEqual(['menyetujui draf "Anggaran"']);
+  });
+  test("hanya Ketua yang mengubah project, semua anggota boleh mengubah catatan", () => {
+    const edit = { type: "project.update", name: "Hackathon Baru", goal: "", icon: "🚀" } as const;
+    expect(() => apply(quiet(), "budi", edit)).toThrow("Hanya Ketua");
+    expect(apply(quiet(), "rina", edit)).toMatchObject({ name: "Hackathon Baru", key: "HACK" });
+    expect(apply(quiet(), "budi", { type: "context.update", contextId: "c1", name: "Brief", text: "Baru" }).context[0]).toMatchObject({ text: "Baru", addedBy: "rina" });
+  });
+});
+
+test("pertanyaan dijawab dari Catatan yang baru disimpan", () => {
+  const p = run(createSample(), "rina",
+    { type: "context.update", contextId: "c2", name: "Keputusan tim", text: "Pendaftaran gratis.\nTiap tim wajib bawa laptop sendiri." },
+    { type: "message.send", thread: "rina", text: "Apa peserta harus bawa laptop?" });
+  expect(planDemoRun(p, p.runs.at(-1)!).reply).toBe("Menurut Keputusan tim: Tiap tim wajib bawa laptop sendiri.");
+});
+
+describe("obrolan", () => {
+  test("balasan ke pesan agent dijawab agent di bawah pesan yang sama", () => {
+    const p = apply(createSample(), "rina", { type: "message.send", thread: "grup", text: "Kenapa gratis?", replyTo: "m4" });
+    expect(p.runs.at(-1)).toMatchObject({ agentId: "synapse", replyTo: "m4" });
+    expect(p.messages.at(-1)).toMatchObject({ from: "synapse", replyTo: "m4" });
+    expect(() => apply(p, "rina", { type: "message.send", thread: "sponsor", text: "Halo", replyTo: "m4" })).toThrow("sudah tidak ada");
+  });
+  test("pertanyaan tidak meninggalkan tugas, permintaan draf tetap tercatat", () => {
+    const ask = apply(createSample(), "rina", { type: "message.send", thread: "rina", text: "Apa peserta bayar?" }), r = ask.runs.at(-1)!;
+    expect(finishRun(beginRun(ask, r.id), r.id, { changes: [], tasks: [], reply: "Tidak." }).tasks.some((t) => t.id === r.taskId)).toBe(false);
+    expect(finishRun(beginRun(ask, r.id), r.id, { changes: [{ unitId: "x", content: { heading: "Risiko", body: "Isi" } }], tasks: [], reply: "Sudah." }).tasks.find((t) => t.id === r.taskId)?.status).toBe("review");
+  });
+  test("saluran: nama dirapikan, tidak boleh kembar, dan pesannya ikut terhapus", () => {
+    const p = apply(createSample(), "budi", { type: "channel.add", name: "Hari Lomba!" });
+    expect(p.channels.at(-1)!.name).toBe("hari-lomba");
+    expect(() => apply(p, "sari", { type: "channel.add", name: "hari lomba" })).toThrow("sudah ada");
+    expect(() => apply(p, "budi", { type: "channel.delete", channelId: "sponsor" })).toThrow("Hanya Ketua");
+    expect(apply(p, "rina", { type: "channel.delete", channelId: "sponsor" }).messages.some((m) => m.thread === "sponsor")).toBe(false);
+  });
+  test("call berpindah, selesai saat kosong, dan catatannya masuk obrolan", () => {
+    let p = run(createSample(), "rina", { type: "call.join", thread: "publikasi" }, { type: "call.join", thread: "grup" });
+    expect(p.calls.map((h) => [h.thread, h.people])).toEqual([["publikasi", ["sari", "dimas"]], ["grup", ["rina"]]]);
+    p = apply(p, "rina", { type: "call.leave", thread: "grup", note: "Poster A3" });
+    expect(p.calls).toHaveLength(1);
+    expect(p.messages.slice(-2).map((m) => m.text)).toEqual(["Call selesai, 1 menit", "Catatan call:\nPoster A3"]);
+  });
+});
+
+describe("anggota dan saluran agent", () => {
+  test("Ketua menyerahkan peran lalu tidak bisa mengeluarkan orang", () => {
+    const p = apply(createSample(), "rina", { type: "member.lead", memberId: "budi" });
+    expect(p.members.filter((m) => m.role === "Ketua").map((m) => m.id)).toEqual(["budi"]);
+    expect(() => apply(p, "rina", { type: "member.remove", memberId: "sari" })).toThrow("Hanya Ketua");
+    const next = apply(p, "budi", { type: "member.remove", memberId: "sari" });
+    expect(next.calls[0].people).toEqual(["dimas"]);
+    expect(next.tasks.length).toBe(p.tasks.length);
+  });
+  test("saluran agent dijawab tanpa disebut, saluran biasa tidak", () => {
+    const ask = (thread: string) => apply(createSample(), "sari", { type: "message.send", thread, text: "Kapan mulai?" }).runs.length;
+    expect([ask("tanya"), ask("sponsor")]).toEqual([2, 1]);
   });
 });

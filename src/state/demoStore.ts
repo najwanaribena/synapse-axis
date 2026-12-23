@@ -1,21 +1,24 @@
-import { addStep, apply, beginRun, type Command, createSample, failInterrupted, finishRun, type Project } from "@/shared";
+import { addStep, apply, beginRun, type Command, failInterrupted, finishRun, type Project, upgrade } from "@/shared";
 import { planDemoRun } from "./demoPlans";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Project demo yang berjalan sepenuhnya di browser dengan aturan yang sama seperti server. */
+/** Satu project yang berjalan sepenuhnya di browser dengan aturan yang sama seperti server. */
 export class DemoStore {
   private project: Project;
   private listeners = new Set<() => void>();
   private busy = new Map<string, Promise<void>>();
 
-  constructor(private key: string | null, private stepMs = 900) {
-    this.project = this.load() ?? createSample();
-    if (key) window.addEventListener("storage", (e) => { if (e.key === key) { this.project = this.load() ?? createSample(); this.notify(); } });
+  constructor(private key: string | null, private initial: () => Project, private stepMs = 900) {
+    this.project = this.load() ?? initial();
+    if (key) window.addEventListener("storage", (e) => { if (e.key === key) { this.project = this.load() ?? initial(); this.notify(); } });
   }
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   get = () => this.project;
-  reset = () => this.set(createSample());
+  /** Perubahan yang di server dikerjakan API di luar Command, misalnya menambah anggota. */
+  change = (edit: (p: Project) => Project) => this.set(edit(this.project));
+  save = () => this.set(this.project);
+  reset = () => this.set(this.initial());
 
   send(actor: string, command: Command) {
     const known = new Set(this.project.runs.map((r) => r.id));
@@ -45,7 +48,7 @@ export class DemoStore {
     try {
       const saved = this.key && localStorage.getItem(this.key);
       if (!saved) return null;
-      const project = JSON.parse(saved) as Project;
+      const project = upgrade(JSON.parse(saved) as Project);
       const stale = project.runs.some((r) => (r.state === "jalan" || r.state === "antre") && Date.now() - r.createdAt > 60_000);
       return stale ? failInterrupted(project) : project;
     } catch { return null; }

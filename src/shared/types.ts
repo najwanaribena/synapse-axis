@@ -18,10 +18,16 @@ export const taskStatuses = ["todo", "jalan", "review", "selesai"] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
 export const priorities = ["rendah", "sedang", "tinggi"] as const;
 export type Priority = (typeof priorities)[number];
+/** Epic menaungi tugas lain dan tidak ikut masuk sprint atau papan. */
+export const taskTypes = ["epic", "story", "task", "bug"] as const;
+export type TaskType = (typeof taskTypes)[number];
+export const hues = ["biru", "hijau", "kuning", "ungu", "pink"] as const;
+export type Hue = (typeof hues)[number];
 export interface ChecklistItem { id: string; text: string; done: boolean }
 export interface Comment { id: string; from: ActorId; text: string; at: number }
 export interface Task {
-  id: string; title: string; description: string; owner: ActorId; requestedBy: ActorId;
+  id: string; /** Nomor urut di project, tampil sebagai HACK-12. */ no: number; type: TaskType; epicId: string; /** Kosong berarti masih di backlog. */ sprintId: string; hue?: Hue; doneAt?: number;
+  title: string; description: string; owner: ActorId; requestedBy: ActorId;
   status: TaskStatus; priority: Priority; start: string; due: string; blocked: string;
   dependsOn: string[]; checklist: ChecklistItem[]; comments: Comment[];
   outputId?: string; unitId?: string;
@@ -30,15 +36,41 @@ export interface Task {
 export type RunState = "antre" | "jalan" | "selesai" | "gagal" | "dibatalkan";
 export interface Run {
   id: string; agentId: ActorId; taskId: string; requestedBy: ActorId; thread: string; prompt: string;
+  /** Tugas yang diperiksa. Jawabannya ditulis sebagai komentar di sana. */ aboutTaskId?: string;
+  /** Balasannya ditaruh di bawah pesan ini. */ replyTo?: string;
+  /** Tugasnya dibuat hanya untuk permintaan ini. */ ownTask?: boolean;
   outputId?: string; unitId?: string; state: RunState; steps: string[]; reply: string; createdAt: number; endedAt?: number;
 }
 
 /** `thread` berisi "grup" atau id anggota pemilik thread. */
-export interface Message { id: string; thread: string; from: ActorId; text: string; at: number; runId?: string }
+/** `thread` adalah "grup" (saluran #umum), id saluran, atau id anggota untuk obrolannya dengan agent. */
+export interface Message {
+  id: string; thread: string; from: ActorId; text: string; at: number; runId?: string;
+  /** Pesan utama yang dibalas. */ replyTo?: string;
+  /** Kejadian, bukan ucapan, misalnya call selesai. */ event?: boolean;
+}
+/** Kalau `agentId` diisi, agent itu menjawab semua pesan di saluran ini tanpa perlu disebut. */
+export interface Channel { id: string; name: string; createdBy: ActorId; agentId?: ActorId }
+/** Panggilan yang sedang berlangsung di satu saluran. Hilang setelah orang terakhir keluar. */
+export interface Call { thread: string; people: ActorId[]; startedAt: number }
 export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId }
 export interface Activity { id: string; actor: ActorId; text: string; at: number }
 
+export type SprintState = "rencana" | "aktif" | "selesai";
+/** `committed` dan `completed` adalah jumlah tugas, dicatat saat sprint dimulai dan diselesaikan, supaya laporan lama tidak berubah. */
+export interface Sprint { id: string; name: string; goal: string; start: string; end: string; state: SprintState; committed: number; completed: number }
+
+export type RuleWhen = { event: "dibuat"; type: TaskType | "semua" } | { event: "status"; status: TaskStatus } | { event: "tertahan" };
+export type RuleThen = { do: "periksa"; agentId: ActorId } | { do: "tugaskan"; owner: ActorId } | { do: "prioritas"; priority: Priority } | { do: "komentar"; text: string } | { do: "sprint" };
+export interface Rule { id: string; enabled: boolean; when: RuleWhen; then: RuleThen; count: number; lastAt?: number }
+
+export const noticeKinds = ["tugas", "komentar", "draf", "obrolan", "sprint"] as const;
+export type NoticeKind = (typeof noticeKinds)[number];
+/** `view` adalah halaman yang dibuka kalau pemberitahuannya bukan tentang tugas. */
+export interface Notice { id: string; to: ActorId; from: ActorId; text: string; at: number; kind?: NoticeKind; taskId?: string; view?: string; thread?: string; root?: string }
+
 export interface Project {
-  id: string; name: string; goal: string; icon: string; members: Member[]; agents: Agent[];
+  id: string; name: string; goal: string; icon: string; /** Tanggal project ini harus selesai. */ target?: string; members: Member[]; agents: Agent[];
   outputs: Output[]; tasks: Task[]; messages: Message[]; runs: Run[]; context: ContextItem[]; activity: Activity[];
+  /** Awalan kode tugas, misalnya HACK. */ key: string; lastNo: number; sprints: Sprint[]; rules: Rule[]; notices: Notice[]; channels: Channel[]; calls: Call[];
 }

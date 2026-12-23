@@ -1,4 +1,4 @@
-import { apply, type Command, type Project } from "@/shared";
+import { apply, type Command, type Project, upgrade } from "@/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
@@ -22,7 +22,7 @@ export function useLiveProject(id: string, userId: string, view: string) {
       ws.onopen = () => { retry = 0; setStatus("tersambung"); ws.send(latestView.current); };
       ws.onmessage = (e) => {
         const message = JSON.parse(e.data);
-        if (message.type === "project") setProject(message.project);
+        if (message.type === "project") setProject(upgrade(message.project));
         else if (message.type === "presence") setOnline(message.online);
         else if (message.type === "deleted") { stopped = true; setStatus("tidak-ada"); }
       };
