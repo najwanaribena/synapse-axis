@@ -1,12 +1,14 @@
 import { type FormEvent, useState } from "react";
 import { Link, Redirect, useLocation, useSearchParams } from "wouter";
-import { Logo } from "@/components/Logo";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthLayout, press, textLink } from "@/components/auth/AuthLayout";
+import { CodeForm } from "@/components/auth/CodeForm";
+import { FormAlert, PasswordField, report, TextField } from "@/components/auth/fields";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { api, type User } from "@/lib/api";
+import type { ApiError } from "@/lib/api";
+import { emailError, newPasswordError, sendCode, signIn, signUp } from "@/lib/auth";
 import { useSession } from "@/lib/session";
+import { dataLive, homePath } from "@/state/projects";
 
 /** Hanya alamat di dalam aplikasi yang boleh dituju setelah masuk. */
 const safeNext = (next: string | null, fallback: string) => (next && /^\/(?![/\\])/.test(next) ? next : fallback);
@@ -15,50 +17,57 @@ export function AuthPage({ kind }: { kind: "login" | "signup" }) {
   const { user, setUser } = useSession();
   const [, navigate] = useLocation();
   const [params] = useSearchParams();
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const signup = kind === "signup", next = safeNext(params.get("next"), signup && dataLive ? "/new" : homePath);
+  const [v, setV] = useState({ name: "", email: "", password: "" });
+  const [errors, setErrors] = useState<Record<string, string | undefined>>(params.get("error") === "google" ? { form: "Masuk dengan Google tidak selesai. Coba lagi, atau pakai email." } : {});
   const [busy, setBusy] = useState(false);
-  const signup = kind === "signup", next = safeNext(params.get("next"), signup ? "/new" : "/projects");
+  const [hidden, setHidden] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [wrongCode, setWrongCode] = useState(false);
   if (user) return <Redirect to={next} />;
 
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
+  const set = (key: keyof typeof v) => (value: string) => { setV((old) => ({ ...old, [key]: value })); setErrors((old) => ({ ...old, [key]: undefined, form: undefined })); };
+  const account = { name: v.name.trim(), email: v.email.trim(), password: v.password };
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const values = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const found: Record<string, string> = {};
-    if (signup && values.name.trim().length < 2) found.name = "Tulis namamu, minimal 2 huruf.";
-    if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = "Tulis alamat email yang benar, misalnya nama@contoh.com.";
-    if (signup ? values.password.length < 8 : !values.password) found.password = signup ? "Kata sandi minimal 8 karakter." : "Tulis kata sandimu.";
-    setErrors(found);
-    const first = Object.keys(found)[0];
-    if (first) { document.getElementById(first)?.focus(); return; }
+    const found = signup
+      ? { name: account.name.length < 2 ? "Tulis namamu, minimal 2 huruf." : undefined, email: emailError(v.email), password: newPasswordError(v.password) }
+      : { email: emailError(v.email), password: v.password ? undefined : "Tulis kata sandimu." };
+    if (!report(found, setErrors)) return;
     setBusy(true);
-    try { const { user } = await api<{ user: User }>(`/${kind}`, { body: values }); setUser(user); navigate(next); }
-    catch (error) { setErrors({ form: (error as Error).message }); setBusy(false); }
+    try {
+      if (signup) { await sendCode(account.email, "signup"); setHidden(false); setWrongCode(false); setChecking(true); }
+      else { setUser(await signIn(account.email, account.password)); navigate(next); }
+    } catch (error) { setErrors({ form: (error as Error).message }); } finally { setBusy(false); }
   };
-  const field = (name: string, label: string, props: React.ComponentProps<"input">, hint?: string) => (
-    <Field data-invalid={!!errors[name]}>
-      <FieldLabel htmlFor={name}>{label}</FieldLabel>
-      <Input id={name} name={name} className="h-10" aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `${name}-error` : undefined} {...props} />
-      {errors[name] ? <FieldError id={`${name}-error`}>{errors[name]}</FieldError> : hint && <FieldDescription>{hint}</FieldDescription>}
-    </Field>
+  const confirm = async (code: string) => {
+    try { setUser(await signUp(account, code)); navigate(next); }
+    catch (error) {
+      if ((error as ApiError).status !== 409) throw error;
+      setChecking(false); setErrors({ email: (error as Error).message });
+    }
+  };
+
+  if (checking) return (
+    <AuthLayout scene="daftar" title="Cek emailmu" text={<>Kami mengirim kode 6 angka ke <strong className="font-medium wrap-anywhere text-foreground">{account.email}</strong></>} say={wrongCode ? "Hmm, coba cek lagi" : "Sedikit lagi sampai puncak!"} mood={wrongCode ? "calm" : "glad"}>
+      <CodeForm email={account.email} purpose="signup" submitLabel="Buat akun" onSubmit={confirm} onBack={() => setChecking(false)} onError={setWrongCode} />
+    </AuthLayout>
   );
+  const failed = Object.values(errors).some(Boolean);
+  const query = params.get("next") ? `?next=${encodeURIComponent(next)}` : "";
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between px-5 py-4"><Link href="/" className="rounded outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Logo /></Link><ThemeToggle /></header>
-      <main className="mx-auto w-full max-w-sm flex-1 px-5 pt-[8vh] pb-16">
-        <h1 className="text-4xl font-medium tracking-[-0.022em]">{signup ? "Buat akun" : "Masuk ke Synapse"}</h1>
-        <p className="mt-2 mb-7 text-muted-foreground">{signup ? "Setelah ini kamu bisa membuat project dan mengundang tim." : "Lanjutkan project bersama timmu."}</p>
-        <form noValidate onSubmit={submit}>
-          <FieldGroup>
-            {errors.form && <p role="alert" className="rounded-md bg-tag-red px-3 py-2 text-sm text-tag-red-ink">{errors.form}</p>}
-            {signup && field("name", "Nama", { autoComplete: "name", maxLength: 40 }, "Nama ini yang dilihat timmu.")}
-            {field("email", "Email", { type: "email", autoComplete: "email" })}
-            {field("password", "Kata sandi", { type: "password", autoComplete: signup ? "new-password" : "current-password", maxLength: 200 }, signup ? "Minimal 8 karakter." : undefined)}
-            <Button type="submit" className="h-10" busy={busy}>{signup ? "Buat akun" : "Masuk"}</Button>
-          </FieldGroup>
-        </form>
-        <p className="mt-6 text-sm text-muted-foreground">{signup ? "Sudah punya akun? " : "Belum punya akun? "}<Link href={`/${signup ? "login" : "signup"}${params.get("next") ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-medium text-foreground underline underline-offset-4">{signup ? "Masuk" : "Buat akun"}</Link></p>
-        <p className="mt-2 text-sm text-muted-foreground">Mau lihat dulu? <Link href="/demo" className="font-medium text-foreground underline underline-offset-4">Coba demo tanpa akun</Link></p>
-      </main>
-    </div>
+    <AuthLayout scene={signup ? "daftar" : "masuk"} title={signup ? "Buat akun" : "Selamat datang lagi"} text={signup ? "Setelah ini kamu bisa membuat project dan mengajak timmu" : "Masuk untuk melanjutkan project bareng timmu"}
+      say={hidden ? "Tenang, kami tidak mengintip" : failed ? "Hmm, coba cek lagi" : signup ? "Yuk, mulai mendaki bareng!" : "Akhirnya datang, kerjaan numpuk!"} mood={hidden ? "hide" : "calm"}>
+      <GoogleButton next={next} />
+      <form noValidate onSubmit={submit} className="space-y-5">
+        {errors.form && <FormAlert>{errors.form}</FormAlert>}
+        {signup && <TextField id="name" label="Nama" autoComplete="name" maxLength={40} value={v.name} onValue={set("name")} error={errors.name} hint="Nama ini yang dilihat timmu" />}
+        <TextField id="email" label="Email" type="email" autoComplete="email" placeholder="nama@contoh.com" value={v.email} onValue={set("email")} error={errors.email} />
+        <PasswordField id="password" label="Kata sandi" fresh={signup} value={v.password} onValue={set("password")} error={errors.password} onHide={setHidden}
+          aside={!signup && <Link href="/forgot" state={{ email: v.email }} className={`${textLink} text-[0.9375rem]`}>Lupa kata sandi?</Link>} />
+        <Button type="submit" busy={busy} className={`${press} press-blue mt-2`}>{signup ? "Lanjut" : "Masuk"}</Button>
+      </form>
+      <p className="mt-7 text-center text-muted-foreground">{signup ? "Sudah punya akun? " : "Belum punya akun? "}<Link href={`/${signup ? "login" : "signup"}${query}`} className={textLink}>{signup ? "Masuk" : "Buat akun"}</Link></p>
+    </AuthLayout>
   );
 }

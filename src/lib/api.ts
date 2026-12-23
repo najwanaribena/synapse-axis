@@ -4,9 +4,9 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   let response: Response;
   try {
     response = await fetch(`/api${path}`, { method: options.method ?? (options.body ? "POST" : "GET"), headers: { "content-type": "application/json" }, body: options.body ? JSON.stringify(options.body) : undefined });
-  } catch { throw new ApiError("Server tidak bisa dihubungi. Cek koneksimu, atau coba demo tanpa akun.", 0); }
+  } catch { throw new ApiError("Server tidak bisa dihubungi. Cek koneksimu, lalu coba lagi.", 0); }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new ApiError(data?.error ?? "Server sedang tidak tersedia. Kamu tetap bisa mencoba demo tanpa akun.", response.status);
+  if (!response.ok || !data) throw new ApiError(data?.error ?? "Server sedang tidak tersedia. Coba lagi sebentar lagi.", response.status);
   return data as T;
 }
 
