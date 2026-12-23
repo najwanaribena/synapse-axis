@@ -35,7 +35,7 @@ function Together() {
 
 const MiniBoard = () => (
   <div aria-hidden className="grid size-full grid-cols-3 gap-2.5 md:gap-4">
-    {([["Dikerjakan", "Rinci anggaran", "umum"], ["Review", "Naskah iklan", "penulis"], ["Selesai", "Susun slides", "desainer"]] as const).map(([name, task, role], i) => <div key={name} className="flex flex-col rounded-t-2xl bg-card/60 px-2 pt-3 md:px-3"><p className="text-center text-xs font-medium md:text-sm">{name}</p><div className={`board-card mt-auto mb-8 rounded-2xl bg-card p-2 pt-0 text-center text-xs font-medium slab md:text-sm ${["", "mb-14", "mb-20"][i]}`} style={{ animationDelay: `${i * -1.1}s` }}><Face role={role} happy={i === 2} className="mx-auto -mt-7 size-16 md:size-24" />{task}</div></div>)}
+    {([["Dikerjakan", "Rinci anggaran", "umum"], ["Diperiksa", "Naskah poster", "penulis"], ["Selesai", "Susun slides", "desainer"]] as const).map(([name, task, role], i) => <div key={name} className="flex flex-col rounded-t-2xl bg-card/60 px-2 pt-3 md:px-3"><p className="text-center text-xs font-medium md:text-sm">{name}</p><div className={`board-card mt-auto mb-8 rounded-2xl bg-card p-2 pt-0 text-center text-xs font-medium slab md:text-sm ${["", "mb-14", "mb-20"][i]}`} style={{ animationDelay: `${i * -1.1}s` }}><Face role={role} happy={i === 2} className="mx-auto -mt-7 size-16 md:size-24" />{task}</div></div>)}
   </div>
 );
 
@@ -47,7 +47,7 @@ const Outputs = () => (
 );
 
 const bars: [string, AgentRole, string, string][] = [
-  ["Izin gedung", "umum", "1 / 4", "bg-[#2f4dff] text-white"],
+  ["Izin aula", "umum", "1 / 4", "bg-[#2f4dff] text-white"],
   ["Cetak materi", "desainer", "3 / 6", "bg-[#ff5c9e] text-[#0e0e10]"],
   ["Gladi bersih", "penulis", "5 / 8", "bg-[#2cc27e] text-[#0e0e10]"],
 ];

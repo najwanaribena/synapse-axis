@@ -4,9 +4,9 @@ import { Face } from "./Face";
 
 const slides = createSample().outputs[1].units.length;
 const lines: { ask: string; from: string; role: AgentRole; reply: string }[] = [
-  { ask: "buatkan proposal dari brief kemarin dong", from: "Penulis", role: "penulis", reply: "Drafnya sudah jadi, dan totalnya tetap Rp15 juta" },
-  { ask: "sekalian slides buat rapat pimpinan", from: "Desainer", role: "desainer", reply: `Ini ${slides} slide, satu gagasan per halaman` },
-  { ask: "ada yang janggal nggak?", from: "Reviewer", role: "reviewer", reply: "Ada. Biaya izin gedung belum punya pos sendiri" },
+  { ask: "buatkan proposal dari brief kemarin dong", from: "Penulis", role: "penulis", reply: "Drafnya sudah jadi, dan totalnya tetap Rp45 juta" },
+  { ask: "sekalian slides buat calon sponsor", from: "Desainer", role: "desainer", reply: `Ini ${slides} slide, satu gagasan per halaman` },
+  { ask: "ada yang janggal nggak?", from: "Reviewer", role: "reviewer", reply: "Ada. Biaya sertifikat belum punya pos sendiri" },
   { ask: "oke, bagi tugasnya ke tim ya", from: "Synapse", role: "umum", reply: "Beres! Budi, Sari, dan Rina sudah dapat bagiannya" },
 ];
 

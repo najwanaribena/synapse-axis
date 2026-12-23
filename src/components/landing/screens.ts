@@ -19,10 +19,10 @@ export function drawLaptop(c: Pen, written: number, approved: boolean) {
   for (const [i, [name, color]] of people.entries()) { c.fillStyle = color; c.beginPath(); c.arc(84 + i * 74, 916, 40, 0, Math.PI * 2); c.fill(); text(c, name, 84 + i * 74, 932, `600 42px ${sans}`, "#fff", "center"); }
   const chip = approved ? ["Disetujui", "#d9f5e6", "#0b7a47"] : written < 1 ? ["Menulis", "#e6ebff", blue] : ["Draf", "#ffeec4", "#8a5a00"];
   const wide = approved ? 310 : 230; box(c, 1540 - wide, 62, wide, 82, 41, chip[1]); text(c, chip[0], approved ? 1326 : 1540 - wide / 2, 117, `600 42px ${sans}`, chip[2], approved ? "left" : "center"); if (approved) tick(c, 1262, 105, 36, chip[2]);
-  const rows = [["Sampel gratis", "Rp5,5 juta"], ["Iklan digital", "Rp3,5 juta"], ["Foto dan video", "Rp2,5 juta"]];
+  const rows = [["Hadiah juara", "Rp18 juta"], ["Konsumsi 24 jam", "Rp12 juta"], ["Publikasi", "Rp3,5 juta"]];
   const reveal = (i: number, y: number, h: number, draw: () => void, bar: number) => { const p = Math.max(0, Math.min(1, written * 5 - i)); if (p < 1) box(c, 470, y + h * 0.3, bar, h * 0.42, h * 0.21, "#edf0f8"); if (p > 0) { c.save(); c.beginPath(); c.rect(460, y, 1090 * p, h + 12); c.clip(); if (p < 1) box(c, 460, y, 1090 * p, h + 12, 0, "#fff"); else box(c, 460, y, 1090, h + 12, 0, "#fff"); draw(); c.restore(); } };
-  reveal(0, 210, 130, () => text(c, "Proposal KopiKita", 466, 316, `112px ${serif}`), 700);
-  reveal(1, 370, 70, () => text(c, "Kopi botolan untuk pekerja kantor", 470, 424, `46px ${sans}`, soft), 820);
+  reveal(0, 210, 130, () => text(c, "Proposal hackathon", 466, 316, `112px ${serif}`), 700);
+  reveal(1, 370, 70, () => text(c, "Lomba 24 jam untuk 200 mahasiswa", 470, 424, `46px ${sans}`, soft), 820);
   for (const [i, [a, b]] of rows.entries()) { const y = 510 + i * 132; reveal(i + 2, y, 110, () => { text(c, a, 470, y + 76, `500 50px ${sans}`); text(c, b, 1540, y + 76, `500 50px ${sans}`, ink, "right"); }, 560); if (i) box(c, 470, y - 12, 1070, 3, 0, line); }
   c.restore();
 }

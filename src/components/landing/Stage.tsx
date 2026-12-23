@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** Animasi pembukaan selesai dulu, baru 3D-nya disiapkan. */
-const WAIT = 900;
+const WAIT = 600;
 
 /** Laptop dan HP 3D yang memutar cara kerja Synapse. Gambarnya tampil lebih dulu, lalu karakternya jatuh begitu 3D siap. Kalau 3D tidak didukung, gambarnya memuat karakternya sekalian. */
 export function Stage() {

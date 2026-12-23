@@ -29,7 +29,7 @@ function bodyOf(role: AgentRole): { geometry: THREE.BufferGeometry; front: (x: n
 }
 
 /** Badan, wajah, tangan, dan kaki satu agent. Titik asalnya di telapak kaki. */
-function build(role: AgentRole) {
+export function build(role: AgentRole) {
   const root = new THREE.Group(), skin = candy(colors[role]), { geometry, front } = bodyOf(role);
   const torso = new THREE.Group(); torso.position.y = 1.24; root.add(torso); torso.add(new THREE.Mesh(geometry, skin));
   const ey = role === "penulis" ? -0.02 : 0.12, ex = 0.33, eyes: THREE.Group[] = [], pupils: THREE.Group[] = [];
@@ -136,7 +136,7 @@ export async function startCrew(area: HTMLElement, { falling = false, empty = fa
   const actors: Actor[] = [];
   for (const [i, role] of order.entries()) {
     const c = build(role), { at, size } = seats[role]; c.root.scale.setScalar(size); desk.add(c.root);
-    actors.push({ ...c, shadow: blob(3 * size, (at[1] ? 0.5 : 1.7) * size, at[0], at[1] + 0.015, at[2]), y: falling && !calm ? (7 + room * 8.4 - at[1]) / size + i * 4 : 0, vy: 0, squash: 1, sv: 0, yaw: 0, pitch: 0, spin: 0, blink: 1 + i * 0.9, hop: 2.5 + i * 1.7 }); await breathe();
+    actors.push({ ...c, shadow: blob(3 * size, (at[1] ? 0.5 : 1.7) * size, at[0], at[1] + 0.015, at[2]), y: falling && !calm ? (7 + room * 8.4 - at[1]) / size + i * 1.6 : 0, vy: falling && !calm ? -15 : 0, squash: 1, sv: 0, yaw: 0, pitch: 0, spin: 0, blink: 1 + i * 0.9, hop: 2.5 + i * 1.7 }); await breathe();
   }
   if (empty) for (const a of actors) a.root.visible = a.shadow.visible = false;
   const bits = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.05, 0.12, 4, 10), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1 }), 80); bits.frustumCulled = false; bits.visible = false; scene.add(bits);
