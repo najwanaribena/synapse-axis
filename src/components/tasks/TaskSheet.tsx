@@ -1,10 +1,12 @@
 import { codeOf, findAgent, type Hue, hues, isActive, nameOf, priorities, type Task, type TaskPatch, taskStatuses, uid } from "@/shared";
 import { ChevronRight, Play, Plus, Trash2, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useState } from "react";
+import { toast } from "sonner";
 import { timeAgo } from "@/lib/dates";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
 import { RunCard } from "../RunCard";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Input } from "../ui/input";
@@ -88,7 +90,15 @@ function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
         <ol className="space-y-3">{task.comments.map((c) => <li key={c.id} className="flex gap-2.5"><ActorAvatar project={project} id={c.from} /><div className="min-w-0"><p><span className="font-medium">{nameOf(project, c.from)}</span> <span className="text-xs text-muted-foreground">{timeAgo(c.at)}</span></p><p className="break-words whitespace-pre-line">{c.text}</p></div></li>)}</ol>
         <form onSubmit={addComment} className="mt-3 space-y-2"><Textarea aria-label="Komentar baru" rows={2} maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Tulis komentar untuk tim" /><Button type="submit" variant="outline" size="sm" disabled={!comment.trim()}>Kirim komentar</Button></form>
       </section>
-      {(task.requestedBy === me.id || me.role === "Ketua") && <Button variant="destructive" size="sm" onClick={() => void send({ type: "task.delete", taskId: task.id }).then((ok) => ok && onClose())}><Trash2 /> {group ? "Hapus kelompok" : "Hapus tugas"}</Button>}
+      {(task.requestedBy === me.id || me.role === "Ketua") && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild><Button variant="destructive" size="sm"><Trash2 /> {group ? "Hapus kelompok" : "Hapus tugas"}</Button></AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader><AlertDialogTitle>Hapus "{task.title}"?</AlertDialogTitle><AlertDialogDescription>{group ? `Kelompoknya hilang${inside.length ? `, tetapi ${inside.length} tugas di dalamnya tetap ada` : ""}. Ini tidak bisa dibatalkan.` : "Langkah dan komentarnya ikut terhapus untuk semua anggota. Ini tidak bisa dibatalkan."}</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><AlertDialogCancel>Batal</AlertDialogCancel><AlertDialogAction variant="destructive" onClick={() => void send({ type: "task.delete", taskId: task.id }).then((ok) => { if (ok) { onClose(); toast.success(group ? "Kelompok dihapus" : "Tugas dihapus"); } })}>{group ? "Hapus kelompok" : "Hapus tugas"}</AlertDialogAction></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }

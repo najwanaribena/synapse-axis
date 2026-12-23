@@ -42,6 +42,13 @@ export function HomePage({ onView }: { onView: (id: string) => void }) {
   const inside = sprint ? project.tasks.filter((t) => t.sprintId === sprint.id) : [], done = inside.filter((t) => t.status === "selesai").length;
   const left = sprint ? daysBetween(now, sprint.end) : 0;
   const busy = project.runs.filter(isActive).length;
+  // Tanpa sprint, kabar tim mengisi kolom kanan supaya tidak ada ruang kosong.
+  const news = (
+    <section aria-labelledby="kabar">
+            <h2 id="kabar" className="mb-3 font-semibold">Kabar tim</h2>
+            <ol className={sprint ? "tile grid gap-x-8 gap-y-4 p-4 sm:grid-cols-2 sm:p-5" : "space-y-3"}>{project.activity.slice(0, 6).map((a) => <li key={a.id} className="flex gap-2.5 text-sm"><ActorAvatar project={project} id={a.actor} /><p className="min-w-0 flex-1 break-words"><span className="font-medium">{nameOf(project, a.actor)}</span> {a.text} <span className="whitespace-nowrap text-muted-foreground">{timeAgo(a.at)}</span></p></li>)}</ol>
+          </section>
+  );
   return (
     <div className="mx-auto max-w-5xl px-4 pt-6 pb-16 sm:px-8 md:pt-8">
       <section aria-label="Minta bantuan agent" className="tint-blue relative isolate rounded-[1.5rem] border border-[color-mix(in_oklab,var(--tint),var(--dot)_18%)] px-4 pt-6 pb-4 shadow-[0_4px_0_color-mix(in_oklab,var(--tint),var(--dot)_24%)] sm:px-6 sm:pb-6">
@@ -71,8 +78,7 @@ export function HomePage({ onView }: { onView: (id: string) => void }) {
           {waiting.length > 5 && <Button variant="link" className="mt-2 px-1" onClick={() => onView("tugas")}>Lihat semua di Tugas</Button>}
         </section>
 
-        <div className="space-y-8">
-          {sprint && (
+        {sprint ? (
             <section aria-labelledby="sprint">
               <h2 id="sprint" className="mb-3 font-semibold">{sprint.name}</h2>
               <button type="button" onClick={() => onView("tugas")} className="tile tile-open block w-full p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -82,13 +88,9 @@ export function HomePage({ onView }: { onView: (id: string) => void }) {
                 {stuck.length > 0 && <span className="mt-3 block border-t pt-3 text-sm text-destructive">{stuck.length} tugas tertahan: {stuck[0].title}</span>}
               </button>
             </section>
-          )}
-          <section aria-labelledby="kabar">
-            <h2 id="kabar" className="mb-3 font-semibold">Kabar tim</h2>
-            <ol className="space-y-3">{project.activity.slice(0, 5).map((a) => <li key={a.id} className="flex gap-2.5 text-sm"><ActorAvatar project={project} id={a.actor} /><p className="min-w-0 flex-1 break-words"><span className="font-medium">{nameOf(project, a.actor)}</span> {a.text} <span className="whitespace-nowrap text-muted-foreground">{timeAgo(a.at)}</span></p></li>)}</ol>
-          </section>
-        </div>
+          ) : news}
       </div>
+      {sprint && <div className="mt-8">{news}</div>}
     </div>
   );
 }

@@ -377,6 +377,11 @@ h1 { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webk
   --background: #2a2b32; --card: #34363f; --popover: #363842; --primary: #8fa3ff; --primary-foreground: #14151b; --muted: #30323a; --accent: #3e414d; --secondary: #3e414d; --border: #42454f; --input: #535664; --muted-foreground: #b9bcc9;
   --sidebar: transparent; --sidebar-foreground: #c3c6d3; --sidebar-accent: #363944;
 }
+/* Di mode gelap kartu dan latar hampir sama terangnya, jadi pilihan yang aktif perlu warna sendiri. */
+.app.dark { --destructive: #ffa49d; }
+.app.dark [data-slot="button"][data-variant="destructive"] { background-color: color-mix(in oklab, var(--destructive) 10%, transparent); }
+.app.dark [data-slot="button"][data-variant="destructive"]:hover { background-color: color-mix(in oklab, var(--destructive) 16%, transparent); }
+.app.dark nav > [aria-current="page"], .app.dark [role="group"] > [aria-pressed="true"][data-variant] { background: #555a6e; color: #fff; }
 .app body { background: var(--stage); }
 .app h1 { font-family: var(--font-sans); font-variation-settings: normal; -webkit-text-stroke: 0; font-weight: 600; letter-spacing: -0.022em; }
 /* Pemicu dialog menimpa data-slot tombol, jadi tombol dikenali dari data-variant dan data-size. */

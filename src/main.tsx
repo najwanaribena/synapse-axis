@@ -6,5 +6,5 @@ import "./index.css";
 import { SessionProvider } from "./lib/session";
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><SessionProvider><App /><Toaster position="bottom-center" /></SessionProvider></StrictMode>,
+  <StrictMode><SessionProvider><App /><Toaster position="top-center" offset={64} mobileOffset={{ top: 64 }} /></SessionProvider></StrictMode>,
 );
