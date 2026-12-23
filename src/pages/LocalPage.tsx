@@ -2,10 +2,11 @@ import type { Command } from "@/shared";
 import { Eye, LogOut, Plus, RotateCcw, Settings } from "lucide-react";
 import { Fragment, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Link, Redirect, useLocation } from "wouter";
+import { Redirect, useLocation } from "wouter";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from "@/components/ui/dropdown-menu";
+import { Missing } from "@/components/Missing";
 import { WorkspaceSkeleton } from "@/components/Skeletons";
 import { resolveView, WorkspaceShell } from "@/components/WorkspaceShell";
 import type { User } from "@/lib/api";
@@ -26,7 +27,7 @@ export default function LocalPage({ id, view }: { id: string; view?: string }) {
   if (loading) return <WorkspaceSkeleton view={view} />;
   if (!user) return <Redirect to={`/login?next=${encodeURIComponent(`/p/${id}${view ? `/${view}` : ""}`)}`} />;
   const store = openLocal(user, id);
-  if (!store) return <main className="mx-auto max-w-md px-6 py-24"><h1 className="text-2xl">Project ini tidak ada</h1><p className="mt-2 mb-5 text-muted-foreground">Mungkin sudah dihapus. Pilih project lain dari daftarmu.</p><Button asChild><Link href={homePath}>Buka daftar organisasi</Link></Button></main>;
+  if (!store) return <Missing title="Project ini tidak ada" text="Mungkin sudah dihapus. Pilih project lain dari daftarmu." href={homePath} action="Buka daftar organisasi" />;
   return <Local key={id} id={id} view={view} user={user} store={store} />;
 }
 

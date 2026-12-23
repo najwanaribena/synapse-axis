@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { User } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useAppLook } from "@/lib/theme";
+import { useTitle } from "@/lib/useTitle";
 import { dataLive, homePath } from "@/state/projects";
 
 export const personalGroup = (user: User): SettingsGroup => ({ title: "Akun", items: [
@@ -19,6 +20,7 @@ export const personalGroup = (user: User): SettingsGroup => ({ title: "Akun", it
 export function SettingsPage({ tab }: { tab: string }) {
   useAppLook();
   const { user, loading } = useSession(), [, navigate] = useLocation();
+  useTitle("Pengaturan", user ? personalGroup(user).items.find((i) => i.id === tab)?.label : undefined);
   if (loading) return <FormSkeleton label="Memuat" fields={2} className="mx-auto max-w-xl px-5 pt-32" />;
   if (!user) return <Redirect to="/login?next=/settings" />;
   return <div className="mx-auto max-w-5xl"><header className="px-4 pt-4 sm:px-8"><Button asChild variant="ghost" className="-ml-2"><Link href={homePath}><ArrowLeft /> {dataLive ? "Semua project" : "Organisasimu"}</Link></Button></header><main><Settings view={tab} groups={[personalGroup(user)]} onView={(id) => navigate(`/settings/${id}`)} /></main></div>;

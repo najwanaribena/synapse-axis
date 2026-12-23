@@ -2,6 +2,7 @@ import { isChannel, type Project } from "@/shared";
 import { ChevronDown, ChevronLeft, Menu, MessagesSquare, Settings2, UserPlus } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useAppLook } from "@/lib/theme";
+import { useTitle } from "@/lib/useTitle";
 import { useMedia } from "@/lib/useMedia";
 import type { Place } from "@/state/chat";
 import { type Workspace, WorkspaceContext } from "@/state/workspace";
@@ -37,6 +38,8 @@ const pages: Record<string, (onView: OnView) => ReactNode> = {
   agent: (v) => <AgentRoom onView={v} />, otomatis: (v) => <AutomationPage onView={v} />,
 };
 
+/** Tampilan yang tidak punya tempat sendiri di menu, dan namanya di judul tab. */
+const innerNames: Record<string, string> = { rencana: "Rencana", jadwal: "Jadwal", otomatis: "Otomatis" };
 const settingViews = sections.find((s) => s.id === "pengaturan")!;
 const isSettings = (view: string) => view === settingViews.id || !!settingViews.views?.includes(view);
 
@@ -95,6 +98,8 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, peek, pee
     { id: "project", label: "Umum", Icon: groupIcons.project, panel: <ProjectGeneral onDelete={onDelete} /> },
     { id: "anggota", label: "Anggota", Icon: groupIcons.people, panel: <ProjectPeople /> },
   ] }, ...(settings.org ? [settings.org] : [])];
+  const group = settingGroups.find((g) => g.items.some((i) => i.id === view)), setting = group?.items.find((i) => i.id === view);
+  useTitle(output?.name ?? innerNames[view] ?? (isSettings(view) ? "Pengaturan" : sections.find((s) => s.id === view)?.name), setting?.label, group ? group.name : project.name);
   const faces = <ul aria-label="Anggota tim" className={`-space-x-1.5 px-1 ${peek ? "flex" : "hidden @4xl:flex"}`}>{team.slice(0, 5).map((m) => <li key={m.id} title={`${m.name}, ${m.role}${onlineIds.has(m.id) ? ", sedang online" : ""}`} className={`rounded-full ring-2 ${onlineIds.has(m.id) ? "ring-[#2c9a5b]" : "ring-background"}`}><ActorAvatar project={project} id={m.id} size="default" /><span className="sr-only">{m.name}{onlineIds.has(m.id) && ", sedang online"}</span></li>)}</ul>;
   const openNotes = () => { if (!dockChat) setChatOpen(false); openView("catatan"); };
   const panelOpen = chatOpen && view !== "obrolan";

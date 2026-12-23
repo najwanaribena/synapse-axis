@@ -10,10 +10,12 @@ import { Button } from "@/components/ui/button";
 import { api, type ProjectSummary } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useAppLook } from "@/lib/theme";
+import { useTitle } from "@/lib/useTitle";
 import { dataLive } from "@/state/projects";
 
 export function ProjectsPage() {
   useAppLook();
+  useTitle("Project-mu");
   const { user, loading, askLogout } = useSession();
   const [, navigate] = useLocation();
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);

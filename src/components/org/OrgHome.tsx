@@ -1,6 +1,7 @@
 import { ArrowLeft, Plus, UserPlus } from "lucide-react";
 import { Link, Redirect, useLocation } from "wouter";
 import type { User } from "@/lib/api";
+import { useTitle } from "@/lib/useTitle";
 import { canCreate, canInvite, manages, orgOf, useOrgs } from "@/state/orgs";
 import { localProjects } from "@/state/projects";
 import { ViewTabs } from "../Page";
@@ -14,6 +15,7 @@ import { News, OrgSide } from "./OrgSide";
 export function OrgHome({ user, id, tab = "project" }: { user: User; id: string; tab?: string }) {
   const [, navigate] = useLocation();
   const orgs = useOrgs(user), org = orgs.find((o) => o.id === id);
+  useTitle(tab === "ringkasan" ? "Ringkasan" : tab === "anggota" ? "Anggota" : tab === "pengaturan" && org && manages(org, user.id) && "Pengaturan", org?.name);
   if (!org) return <Redirect to="/app" />;
   const manager = manages(org, user.id), view = tab === "anggota" || tab === "ringkasan" || (tab === "pengaturan" && manager) ? tab : "project";
   const all = localProjects(user).filter((p) => orgOf(orgs, p.id) === org), active = all.filter((p) => !org.archived?.includes(p.id));

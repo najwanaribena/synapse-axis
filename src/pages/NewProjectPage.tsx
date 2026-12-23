@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { useAppLook } from "@/lib/theme";
+import { useTitle } from "@/lib/useTitle";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { canCreate, getOrgs } from "@/state/orgs";
 import { AccessChoice } from "@/components/TeamDialog";
@@ -23,6 +24,7 @@ const kinds = [{ id: "penulis", label: "Dokumen", text: "Proposal, laporan, atau
 /** Tiga langkah: yang mau dibuat, yang perlu diketahui AI, lalu siapa yang diajak. Draf pertama langsung dikerjakan. */
 export function NewProjectPage() {
   useAppLook();
+  useTitle("Project baru");
   const { user, loading } = useSession();
   const [, navigate] = useLocation();
   const [step, setStep] = useState(0);

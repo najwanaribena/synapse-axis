@@ -56,7 +56,7 @@ export function AuthPage({ kind }: { kind: "login" | "signup" }) {
   const failed = Object.values(errors).some(Boolean);
   const query = params.get("next") ? `?next=${encodeURIComponent(next)}` : "";
   return (
-    <AuthLayout scene={signup ? "daftar" : "masuk"} title={signup ? "Buat akun" : "Selamat datang lagi"} text={signup ? "Setelah ini kamu bisa membuat project dan mengajak timmu" : "Masuk untuk melanjutkan project bareng timmu"}
+    <AuthLayout scene={signup ? "daftar" : "masuk"} title={signup ? "Buat akun" : "Selamat datang lagi"} tab={signup ? "Buat akun" : "Masuk"} text={signup ? "Setelah ini kamu bisa membuat project dan mengajak timmu" : "Masuk untuk melanjutkan project bareng timmu"}
       say={hidden ? "Tenang, kami tidak mengintip" : failed ? "Hmm, coba cek lagi" : signup ? "Yuk, mulai mendaki bareng!" : "Akhirnya datang, kerjaan numpuk!"} mood={hidden ? "hide" : "calm"}>
       <GoogleButton next={next} />
       <form noValidate onSubmit={submit} className="space-y-5">

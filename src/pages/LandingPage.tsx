@@ -14,6 +14,7 @@ import { useRise } from "@/components/landing/useRise";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 import { useLightOnly } from "@/lib/theme";
+import { useTitle } from "@/lib/useTitle";
 
 /** Sama dengan aturan di shared/src/apply.ts. */
 const rights = [["Agent", "menulis draf"], ["Anggota", "memberi tugas dan meminta bantuan"], ["Ketua", "menyetujui, menolak, atau mengembalikan versi lama"]];
@@ -35,6 +36,7 @@ function Section({ id, title, text, children }: { id: string; title: string; tex
 export default function LandingPage() {
   const { user } = useSession();
   useLightOnly();
+  useTitle("Satu ruang kerja untuk tim dan AI");
   useRise();
   const actions = (
     <>

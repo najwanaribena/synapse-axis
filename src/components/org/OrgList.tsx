@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Link, useLocation } from "wouter";
 import type { User } from "@/lib/api";
 import { formatDate, today } from "@/lib/dates";
+import { useTitle } from "@/lib/useTitle";
 import { addOrg, answerInvitation, hasInvitation, invitation, orgOf, roleIn, togglePin, useOrgs, usePins } from "@/state/orgs";
 import { localProjects } from "@/state/projects";
 import { taskHref, waitingFor } from "@/state/waiting";
@@ -13,6 +14,7 @@ import { Cover, People } from "./Cover";
 
 export function OrgList({ user }: { user: User }) {
   const orgs = useOrgs(user), pins = usePins(user), [, navigate] = useLocation();
+  useTitle("Organisasimu");
   const projects = localProjects(user).filter((p) => !orgOf(orgs, p.id)?.archived?.includes(p.id));
   const waiting = projects.flatMap((project) => waitingFor(project, user.id).map((task) => ({ project, task }))).sort((a, b) => Number(b.task.status === "review") - Number(a.task.status === "review") || (a.task.due || "9").localeCompare(b.task.due || "9"));
   const sorted = [...orgs].sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)));

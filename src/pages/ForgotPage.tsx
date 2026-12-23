@@ -50,7 +50,7 @@ export function ForgotPage() {
     </AuthLayout>
   );
   return (
-    <AuthLayout title="Lupa kata sandi?" text="Tulis emailmu, nanti kami kirim kode untuk membuat kata sandi baru" say={failed ? "Hmm, coba cek lagi" : "Tenang, sering terjadi kok"}>
+    <AuthLayout title="Lupa kata sandi?" tab="Lupa kata sandi" text="Tulis emailmu, nanti kami kirim kode untuk membuat kata sandi baru" say={failed ? "Hmm, coba cek lagi" : "Tenang, sering terjadi kok"}>
       <form noValidate className="space-y-5" onSubmit={(e) => run(e, { email: emailError(email) }, async () => { await sendCode(email.trim(), "reset"); setWrongCode(false); setStep("code"); })}>
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
         <TextField id="email" label="Email" type="email" autoComplete="email" placeholder="nama@contoh.com" value={email} onValue={(x) => { setEmail(x); setErrors({}); }} error={errors.email} />

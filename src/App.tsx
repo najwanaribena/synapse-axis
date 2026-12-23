@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
-import { Link, Route, Switch, useLocation } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
+import { Missing } from "./components/Missing";
 import { LandingSkeleton, WorkspaceSkeleton } from "./components/Skeletons";
-import { Button } from "./components/ui/button";
 import { AuthPage } from "./pages/AuthPage";
 import { ForgotPage } from "./pages/ForgotPage";
 import { JoinPage } from "./pages/JoinPage";
@@ -37,7 +37,7 @@ export function App() {
         <Route path="/settings/:tab?">{({ tab }) => <SettingsPage tab={tab ?? "pengaturan"} />}</Route>
         <Route path="/join/:code">{({ code }) => <JoinPage code={code} />}</Route>
         <Route path="/p/:id/:view?">{({ id, view }) => <ProjectPage key={id} id={id} view={view} />}</Route>
-        <Route><main className="mx-auto max-w-md px-6 py-24"><h1 className="text-2xl font-bold">Halaman ini tidak ada</h1><p className="mt-2 mb-5 text-muted-foreground">Alamatnya mungkin salah ketik atau sudah dipindah.</p><Button asChild><Link href="/">Kembali ke beranda</Link></Button></main></Route>
+        <Route><Missing title="Halaman ini tidak ada" text="Alamatnya mungkin salah ketik atau sudah dipindah." href="/" action="Kembali ke beranda" /></Route>
       </Switch>
     </Suspense>
   );
