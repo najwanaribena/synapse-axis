@@ -38,7 +38,7 @@ export function AuthPage({ kind }: { kind: "login" | "signup" }) {
     try {
       if (signup) { await sendCode(account.email, "signup"); setHidden(false); setWrongCode(false); setChecking(true); }
       else { setUser(await signIn(account.email, account.password)); navigate(next); }
-    } catch (error) { setErrors({ form: (error as Error).message }); } finally { setBusy(false); }
+    } catch (error) { setErrors({ [(error as ApiError).status === 409 ? "email" : "form"]: (error as Error).message }); } finally { setBusy(false); }
   };
   const confirm = async (code: string) => {
     try { setUser(await signUp(account, code)); navigate(next); }

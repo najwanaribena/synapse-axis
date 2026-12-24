@@ -5,6 +5,7 @@ import { AuthLayout, press, textLink } from "@/components/auth/AuthLayout";
 import { CodeForm } from "@/components/auth/CodeForm";
 import { FormAlert, PasswordField, report, TextField } from "@/components/auth/fields";
 import { Button } from "@/components/ui/button";
+import type { ApiError } from "@/lib/api";
 import { emailError, newPasswordError, resetPassword, sendCode, simulatedCode, verifyResetCode } from "@/lib/auth";
 
 /** Empat langkah: email, kode, kata sandi baru, selesai. */
@@ -35,7 +36,10 @@ export function ForgotPage() {
   );
   if (step === "password") return (
     <AuthLayout title="Buat kata sandi baru" text="Pilih yang belum pernah kamu pakai di tempat lain" say={hidden ? "Tenang, kami tidak mengintip" : failed ? "Hmm, coba cek lagi" : "Sedikit lagi!"} mood={hidden ? "hide" : "calm"}>
-      <form noValidate className="space-y-5" onSubmit={(e) => run(e, { password: newPasswordError(password) }, async () => { await resetPassword(email.trim(), code, password); setStep("done"); })}>
+      <form noValidate className="space-y-5" onSubmit={(e) => run(e, { password: newPasswordError(password) }, async () => {
+        // Kode bisa kedaluwarsa selagi kata sandi ditulis; kembali ke langkah pertama supaya bisa minta yang baru.
+        try { await resetPassword(email.trim(), code, password); setStep("done"); } catch (error) { if ((error as ApiError).status === 400) setStep("email"); throw error; }
+      })}>
         {errors.form && <FormAlert>{errors.form}</FormAlert>}
         {/* Email ikut disertakan supaya pengelola kata sandi menyimpan pasangan yang benar. */}
         <input type="email" name="email" autoComplete="username" value={email.trim()} readOnly hidden />

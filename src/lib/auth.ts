@@ -1,8 +1,8 @@
 import { ApiError, api, type User } from "./api";
 
 /**
- * Kode lewat email dan masuk dengan Google belum ada di API. Selama VITE_AUTH_LIVE tidak bernilai "1",
- * dua hal itu disimulasikan di sini. Kontrak yang ditunggu dari API:
+ * Kode lewat email dan masuk dengan Google butuh API yang sudah diisi kunci email dan Google. Selama
+ * VITE_AUTH_LIVE tidak bernilai "1", dua hal itu disimulasikan di sini. Yang dipanggil di API:
  *   POST /auth/code   { email, purpose: "signup" | "reset" }   mengirim kode 6 angka ke email
  *   POST /signup      { name, email, password, code }          memeriksa kode, membuat akun, memulai sesi
  *   POST /auth/verify { email, code }                          memeriksa kode ganti kata sandi tanpa menghabiskannya
