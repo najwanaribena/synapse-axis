@@ -10,10 +10,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dro
 /** Tujuh halaman utama dan pengaturan. `views` adalah tampilan lain yang masih bagian dari halaman itu. */
 export const sections: { id: string; name: string; Icon: LucideIcon; views?: string[] }[] = [
   { id: "beranda", name: "Beranda", Icon: House },
+  { id: "agent", name: "Agent", Icon: Bot, views: ["daftar-agent", "otomatis"] },
   { id: "obrolan", name: "Obrolan", Icon: MessagesSquare },
   { id: "tugas", name: "Tugas", Icon: ListTodo, views: ["rencana", "jadwal"] },
   { id: "dokumen", name: "Dokumen", Icon: FileText },
-  { id: "agent", name: "Agent", Icon: Bot, views: ["otomatis"] },
   { id: "catatan", name: "Catatan", Icon: StickyNote },
   { id: "laporan", name: "Laporan", Icon: ChartNoAxesColumn },
   { id: "pengaturan", name: "Pengaturan", Icon: Settings, views: ["profil", "tampilan", "pemberitahuan", "project", "anggota", "organisasi", "orang"] },

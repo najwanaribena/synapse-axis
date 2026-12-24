@@ -30,13 +30,14 @@ const HomeBones = () => (
 const TaskBones = ({ view }: { view: string }) => (
   <div className="mx-auto max-w-[84rem] px-4 pt-6 sm:px-8 md:pt-8">
     <Title /><Bone className="mt-6 mb-4 h-10 w-60 rounded-full!" />
-    {view === "tugas" ? <div className="flex gap-3 overflow-hidden">{[3, 2, 1, 3].map((n, i) => <div key={i} className="w-[80vw] max-w-xs shrink-0 space-y-2.5 rounded-2xl bg-muted p-2 pb-8 sm:w-auto sm:max-w-none sm:min-w-48 sm:flex-1"><Bone className="m-2 h-4 w-24" />{Array.from({ length: n }, (_, j) => <div key={j} className="tile p-3"><Lines widths={["w-1/2", "w-4/5", "w-2/5"]} /></div>)}</div>)}</div>
+    {view === "tugas" ? <div className="flex gap-3 overflow-hidden">{[3, 2, 1, 3].map((n, i) => <div key={i} className="w-[80vw] max-w-xs shrink-0 space-y-2.5 rounded-2xl bg-muted p-2 pb-8 sm:w-auto sm:max-w-none sm:min-w-52 sm:flex-1"><Bone className="m-2 h-4 w-24" />{Array.from({ length: n }, (_, j) => <div key={j} className="tile p-3"><Lines widths={["w-1/2", "w-4/5", "w-2/5"]} /></div>)}</div>)}</div>
       : <div className="tile divide-y">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="flex h-12 items-center gap-3 px-4"><Bone className="size-3 rounded-full!" /><Bone className={`h-4 ${["w-48", "w-36", "w-56"][i % 3]}`} /></div>)}</div>}
   </div>
 );
 const CardBones = () => <div className="mx-auto max-w-[84rem] px-4 pt-6 sm:px-8 md:pt-8"><Title /><div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="tile p-5"><Lines widths={["w-1/2", "w-full", "w-4/5", "w-2/3"]} /></div>)}</div></div>;
 const PageBones = () => <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-8 md:pt-8"><Title /><div className="mt-8"><DocBones /></div></div>;
-const cards = ["dokumen", "agent", "otomatis", "catatan", "laporan"];
+const ThreadBones = () => <div className="flex h-full"><div className="w-68 shrink-0 space-y-6 border-r p-5 max-lg:hidden">{[0, 1, 2, 3].map((i) => <Lines key={i} widths={["w-4/5", "w-1/3"]} />)}</div><div className="flex-1 space-y-8 p-6">{[0, 1, 2].map((i) => <div key={i} className="mx-auto flex max-w-3xl gap-3"><Bone className="size-8 shrink-0 rounded-full!" /><span className="flex-1"><Lines widths={["w-24", "w-full", "w-2/3"]} /></span></div>)}</div></div>;
+const cards = ["dokumen", "daftar-agent", "otomatis", "catatan", "laporan"];
 
 export function WorkspaceSkeleton({ view = "beranda", notice }: { view?: string; notice?: string }) {
   useAppLook();
@@ -45,7 +46,7 @@ export function WorkspaceSkeleton({ view = "beranda", notice }: { view?: string;
       {notice && <p role="status" className="absolute inset-x-0 top-0 z-10 bg-tag-red px-4 py-1.5 text-center text-sm text-tag-red-ink">{notice}</p>}
       <Loading label="Membuka project" className="flex h-dvh overflow-hidden md:gap-1 md:p-2 md:pl-0">
         <div className="w-60 shrink-0 p-5 max-md:hidden"><div className="flex items-center gap-2.5"><Bone className="size-9" /><Lines widths={["w-28", "w-20"]} /></div><div className="mt-9 space-y-6">{["w-20", "w-14", "w-20", "w-14", "w-16", "w-20"].map((w, i) => <div key={i} className="flex gap-3"><Bone className="size-4.5" /><Bone className={`h-4.5 ${w}`} /></div>)}</div></div>
-        <div className="min-w-0 flex-1 overflow-hidden bg-background md:rounded-[1.25rem] md:border"><div className="flex h-14 items-center justify-between border-b px-4"><Bone className="h-8 w-44 rounded-full!" /><Bone className="h-8 w-28 rounded-full!" /></div>{view === "beranda" ? <HomeBones /> : ["tugas", "rencana", "jadwal"].includes(view) ? <TaskBones view={view} /> : cards.includes(view) ? <CardBones /> : <PageBones />}</div>
+        <div className="min-w-0 flex-1 overflow-hidden bg-background md:rounded-[1.25rem] md:border"><div className="flex h-14 items-center justify-between border-b px-4"><Bone className="h-8 w-44 rounded-full!" /><Bone className="h-8 w-28 rounded-full!" /></div>{view === "beranda" ? <HomeBones /> : ["agent", "obrolan"].includes(view) ? <ThreadBones /> : ["tugas", "rencana", "jadwal"].includes(view) ? <TaskBones view={view} /> : cards.includes(view) ? <CardBones /> : <PageBones />}</div>
       </Loading>
     </>
   );

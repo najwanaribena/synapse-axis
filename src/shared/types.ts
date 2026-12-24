@@ -1,3 +1,5 @@
+import type { Command } from "./commands";
+
 /** Id anggota atau id agent. Keduanya bisa memiliki tugas dan mengirim pesan. */
 export type ActorId = string;
 
@@ -14,7 +16,7 @@ export interface Agent { id: ActorId; handle: string; name: string; role: AgentR
 
 export const layouts = ["cover", "poin", "angka", "tabel"] as const;
 export interface Content { heading: string; body: string; layout?: (typeof layouts)[number] }
-export interface Draft { content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
+export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
 /** Satu bagian dokumen atau satu slide. `official` null berarti bagian ini belum pernah disetujui. */
 export interface Unit { id: string; official: Content | null; draft: Draft | null; history: Content[] }
 export const outputTypes = ["doc", "slides", "web"] as const;
@@ -40,27 +42,30 @@ export interface Task {
   outputId?: string; unitId?: string;
 }
 
+/** Satu hal yang dikerjakan agent, dan apa yang dibuka saat diklik. */
+export interface Result { text: string; taskId?: string; view?: string; unitId?: string; thread?: string; /** Tidak jadi dilakukan. */ failed?: boolean }
 export type RunState = "antre" | "jalan" | "selesai" | "gagal" | "dibatalkan";
 export interface Run {
   id: string; agentId: ActorId; taskId: string; requestedBy: ActorId; thread: string; prompt: string;
   /** Tugas yang diperiksa. Jawabannya ditulis sebagai komentar di sana. */ aboutTaskId?: string;
-  /** Balasannya ditaruh di bawah pesan ini. */ replyTo?: string;
+  /** Yang sudah dikerjakan. */ did?: Result[]; /** Yang menunggu izin orang sebelum dijalankan. */ asks?: { text: string; command: Command }[];
   /** Tugasnya dibuat hanya untuk permintaan ini. */ ownTask?: boolean;
   outputId?: string; unitId?: string; state: RunState; steps: string[]; reply: string; /** Bahan yang dipakai untuk menjawab. */ sources?: string[]; createdAt: number; endedAt?: number;
 }
 
-/** `thread` berisi "grup" atau id anggota pemilik thread. */
-/** `thread` adalah "grup" (saluran #umum), id saluran, atau id anggota untuk obrolannya dengan agent. */
+/** Percakapan tim dengan agent. Semua anggota bisa membaca dan ikut menulis di setiap thread. */
+export interface Thread { id: string; title: string; createdBy: ActorId; at: number; /** Agent yang terakhir diajak bicara. */ agentId: ActorId; /** Saluran tempat thread ini dimulai. */ from?: string }
+/** `thread` adalah "grup" (saluran #umum), id saluran, atau id thread dengan agent. */
 export interface Message {
   id: string; thread: string; from: ActorId; text: string; at: number; runId?: string;
   /** Pesan utama yang dibalas. */ replyTo?: string;
+  /** Thread yang dimulai dari pesan ini. */ opens?: string;
   /** Kejadian, bukan ucapan, misalnya call selesai. */ event?: boolean;
 }
-/** Kalau `agentId` diisi, agent itu menjawab semua pesan di saluran ini tanpa perlu disebut. */
-export interface Channel { id: string; name: string; createdBy: ActorId; agentId?: ActorId }
+export interface Channel { id: string; name: string; createdBy: ActorId }
 /** Panggilan yang sedang berlangsung di satu saluran. Hilang setelah orang terakhir keluar. */
 export interface Call { thread: string; people: ActorId[]; startedAt: number }
-export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId }
+export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId; /** Isi sebelum perubahan terakhir. */ previous?: { name: string; text: string } }
 export interface Activity { id: string; actor: ActorId; text: string; at: number }
 
 export type SprintState = "rencana" | "aktif" | "selesai";
@@ -81,5 +86,5 @@ export interface Project {
   /** Alamat gambar dan sampul yang diunggah. */ picture?: string; cover?: string;
   id: string; name: string; goal: string; icon: string; /** Tanggal project ini harus selesai. */ target?: string; members: Member[]; agents: Agent[];
   outputs: Output[]; tasks: Task[]; messages: Message[]; runs: Run[]; context: ContextItem[]; activity: Activity[];
-  /** Awalan kode tugas, misalnya HACK. */ key: string; lastNo: number; sprints: Sprint[]; rules: Rule[]; notices: Notice[]; channels: Channel[]; calls: Call[];
+  /** Awalan kode tugas, misalnya HACK. */ key: string; lastNo: number; sprints: Sprint[]; rules: Rule[]; notices: Notice[]; channels: Channel[]; threads: Thread[]; calls: Call[];
 }

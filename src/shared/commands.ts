@@ -33,18 +33,26 @@ const sprint = { name: line(60), goal: z.string().trim().max(200), start: date.m
 export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("message.send"), thread: id, text: line(4000), replyTo: id.optional() }),
   z.object({ type: z.literal("message.delete"), messageId: id }),
-  z.object({ type: z.literal("channel.add"), name: line(30), agentId: id.optional() }),
-  z.object({ type: z.literal("channel.update"), channelId: id, name: line(30), agentId: id.optional() }),
+  z.object({ type: z.literal("channel.add"), name: line(30) }),
+  z.object({ type: z.literal("channel.update"), channelId: id, name: line(30) }),
   z.object({ type: z.literal("channel.delete"), channelId: id }),
   z.object({ type: z.literal("call.join"), thread: id }),
   /** `note` dikirim ke salurannya sebagai pesan. */
   z.object({ type: z.literal("call.leave"), thread: id, note: z.string().trim().max(3900) }),
-  z.object({ type: z.literal("run.start"), agentId: id, prompt: line(4000), thread: id.optional(), outputId: id.optional(), unitId: id.optional(), taskId: id.optional() }),
+  /** Satu-satunya jalan ke agent. `fresh` membuka thread baru dengan id dari pengirim; `outputId`, `unitId`, dan `taskId` adalah benda yang sedang dibicarakan. */
+  z.object({ type: z.literal("thread.send"), thread: id, fresh: z.boolean().optional(), text: line(4000), agentId: id.optional(), outputId: id.optional(), unitId: id.optional(), taskId: id.optional() }),
+  z.object({ type: z.literal("thread.update"), threadId: id, title: line(80) }),
+  z.object({ type: z.literal("thread.delete"), threadId: id }),
+  /** Mengizinkan atau membatalkan yang menunggu izin di sebuah jawaban. */
+  z.object({ type: z.literal("run.confirm"), runId: id, ok: z.boolean() }),
   z.object({ type: z.literal("run.cancel"), runId: id }),
-  z.object({ type: z.literal("draft.approve"), outputId: id, unitId: id }),
-  z.object({ type: z.literal("draft.reject"), outputId: id, unitId: id }),
+  // `draftId` adalah draf yang dilihat orangnya, supaya draf yang baru menggantikannya tidak ikut diputuskan.
+  z.object({ type: z.literal("draft.approve"), outputId: id, unitId: id, draftId: id.optional() }),
+  z.object({ type: z.literal("draft.reject"), outputId: id, unitId: id, draftId: id.optional() }),
   z.object({ type: z.literal("unit.restore"), outputId: id, unitId: id }),
   z.object({ type: z.literal("output.add"), name: line(60), kind: z.enum(outputTypes) }),
+  z.object({ type: z.literal("output.update"), outputId: id, name: line(60) }),
+  z.object({ type: z.literal("output.delete"), outputId: id }),
   z.object({ type: z.literal("task.add"), task: taskPatch.required({ title: true, owner: true }) }),
   z.object({ type: z.literal("task.update"), taskId: id, patch: taskPatch }),
   z.object({ type: z.literal("task.delete"), taskId: id }),

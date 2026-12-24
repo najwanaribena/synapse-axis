@@ -1,4 +1,4 @@
-import { askChannel, makeKey, newTask, uid } from "./apply";
+import { makeKey, newTask, uid } from "./apply";
 import type { Agent, Content, Hue, Member, Project, Task, Unit } from "./types";
 
 export const memberColors = ["#2b6a99", "#a5532a", "#7c4a94", "#2f7350", "#a13e5c", "#6b6420", "#3f5fa8", "#8a4b20"];
@@ -11,12 +11,11 @@ export const defaultAgents = (): Agent[] => [
 ];
 
 export function createProject(values: { id: string; name: string; goal: string; icon?: string }, owner: Member): Project {
-  const agents = defaultAgents();
   return {
-    id: values.id, name: values.name, goal: values.goal, icon: values.icon ?? "📄", members: [owner], agents,
+    id: values.id, name: values.name, goal: values.goal, icon: values.icon ?? "📄", members: [owner], agents: defaultAgents(),
     outputs: [{ id: uid(), name: "Dokumen", type: "doc", units: [] }, { id: uid(), name: "Slides", type: "slides", units: [] }],
     tasks: [], messages: [], runs: [], context: [], activity: [{ id: uid(), actor: owner.id, text: "membuat project", at: Date.now() }],
-    key: makeKey(values.name), lastNo: 0, sprints: [], rules: [], notices: [], channels: askChannel(agents[0], owner.id), calls: [],
+    key: makeKey(values.name), lastNo: 0, sprints: [], rules: [], notices: [], channels: [], threads: [], calls: [],
   };
 }
 
@@ -123,14 +122,20 @@ export function createSample(id = "demo", owner?: Member): Project {
       { id: "n5", kind: "tugas", to: "dimas", from: rina.id, text: 'memberimu tugas "Tombol daftar tidak bisa ditekan di HP"', at: ago(120), taskId: "t22" },
       { id: "n6", kind: "tugas", to: "sari", from: rina.id, text: 'memberimu tugas "Desain poster pembukaan"', at: ago(150), taskId: "t3" },
     ],
-    runs: [{ id: "r1", agentId: "synapse", taskId: "t1", requestedBy: "budi", thread: "grup", prompt: "rinci anggaran per pos, totalnya jangan lewat Rp45 juta", outputId: "proposal", state: "selesai", steps: ["Membaca Brief acara", "Membaca Keputusan tim", "Menulis Proposal"], reply: "Anggaran sudah kurinci menjadi enam pos dengan total Rp45.000.000. Biaya pendaftaran tidak kumasukkan sebagai pemasukan karena tim sudah memutuskan acaranya gratis.", createdAt: ago(12), endedAt: ago(11) }],
-    channels: [{ id: "tanya", name: "tanya-synapse", createdBy: rina.id, agentId: "synapse" }, { id: "sponsor", name: "sponsor", createdBy: rina.id }, { id: "publikasi", name: "publikasi", createdBy: "sari" }],
+    runs: [{ id: "r1", agentId: "synapse", taskId: "t1", requestedBy: "budi", thread: "anggaran", prompt: "@synapse rinci anggaran per pos, totalnya jangan lewat Rp45 juta", outputId: "proposal", state: "selesai", steps: ["Membaca Brief acara", "Membaca Keputusan tim", "Menulis Proposal"], reply: "Anggaran sudah kurinci menjadi enam pos dengan total Rp45.000.000. Biaya pendaftaran tidak kumasukkan sebagai pemasukan karena tim sudah memutuskan acaranya gratis.", did: [{ text: "Draf Proposal: Anggaran", view: "proposal", unitId: "anggaran" }], sources: ["Brief acara", "Keputusan tim"], createdAt: ago(12), endedAt: ago(11) }],
+    threads: [
+      { id: "aturan", title: "Aturan tim dan tempat lomba", createdBy: "dimas", at: ago(38), agentId: "synapse" },
+      { id: "konsumsi", title: "Berapa anggaran untuk konsumsi?", createdBy: "budi", at: ago(20), agentId: "synapse" },
+      { id: "anggaran", title: "Rinci anggaran per pos, totalnya jangan lewat Rp45 juta", createdBy: "budi", at: ago(12), agentId: "synapse", from: "grup" },
+      { id: "tertahan", title: "Apa yang masih menahan proposal?", createdBy: rina.id, at: ago(9), agentId: "synapse" },
+    ],
+    channels: [{ id: "sponsor", name: "sponsor", createdBy: rina.id }, { id: "publikasi", name: "publikasi", createdBy: "sari" }],
     calls: [{ thread: "publikasi", people: ["sari", "dimas"], startedAt: ago(4) }],
     messages: [
-      { id: "q1", thread: "tanya", from: "dimas", text: "Satu tim maksimal berapa orang?", at: ago(38) },
-      { id: "q2", thread: "tanya", from: "synapse", text: "Menurut Keputusan tim: Satu tim maksimal 4 orang.", at: ago(38) },
-      { id: "q3", thread: "tanya", from: "sari", text: "Tempatnya jadi di mana?", at: ago(26) },
-      { id: "q4", thread: "tanya", from: "synapse", text: "Menurut Brief acara: Tempat: aula kampus. Izinnya masih diurus Budi.", at: ago(26) },
+      { id: "q1", thread: "aturan", from: "dimas", text: "Satu tim maksimal berapa orang?", at: ago(38) },
+      { id: "q2", thread: "aturan", from: "synapse", text: "Menurut Keputusan tim: Satu tim maksimal 4 orang.", at: ago(38) },
+      { id: "q3", thread: "aturan", from: "sari", text: "Tempatnya jadi di mana?", at: ago(26) },
+      { id: "q4", thread: "aturan", from: "synapse", text: "Menurut Brief acara: Tempat: aula kampus. Izinnya masih diurus Budi.", at: ago(26) },
       { id: "s1", thread: "sponsor", from: "budi", text: "Koperasi kampus tertarik jadi sponsor. Mereka minta proposalnya sebelum akhir pekan.", at: ago(48) },
       { id: "s2", thread: "sponsor", from: rina.id, text: "Bagus. Anggarannya sudah masuk?", at: ago(44), replyTo: "s1" },
       { id: "s3", thread: "sponsor", from: "budi", text: "Sudah, tinggal kamu setujui.", at: ago(10), replyTo: "s1" },
@@ -138,15 +143,16 @@ export function createSample(id = "demo", owner?: Member): Project {
       { id: "p2", thread: "publikasi", from: "dimas", text: "Cocok. Kita bahas ukurannya di call, ya.", at: ago(5) },
       { id: "m1", thread: "grup", from: rina.id, text: "Brief dan keputusan rapat sudah aku masukkan ke Catatan. Proposalnya untuk sponsor, jadi harus singkat.", at: ago(64) },
       { id: "m2", thread: "grup", from: "sari", text: "Oke. Poster menyusul, aku mulai besok.", at: ago(58) },
-      { id: "m3", thread: "grup", from: "budi", text: "@synapse rinci anggaran per pos, totalnya jangan lewat Rp45 juta", at: ago(12) },
-      { id: "m4", thread: "grup", from: "synapse", text: "", at: ago(12), runId: "r1" },
+      { id: "m3", thread: "grup", from: "budi", text: "@synapse rinci anggaran per pos, totalnya jangan lewat Rp45 juta", at: ago(12), opens: "anggaran" },
+      { id: "m3a", thread: "anggaran", from: "budi", text: "@synapse rinci anggaran per pos, totalnya jangan lewat Rp45 juta", at: ago(12) },
+      { id: "m4", thread: "anggaran", from: "synapse", text: "", at: ago(12), runId: "r1" },
       { id: "m5", thread: "grup", from: "dimas", text: "Panitia konfirmasi: tiap tim wajib bawa laptop dan kabel sendiri.", at: ago(6) },
       { id: "m5a", thread: "grup", from: "sari", text: "Colokannya disediakan panitia?", at: ago(5), replyTo: "m5" },
       { id: "m5b", thread: "grup", from: "dimas", text: "Iya, dua untuk tiap meja.", at: ago(4), replyTo: "m5" },
-      { id: "m6", thread: rina.id, from: rina.id, text: "Apa yang masih menahan proposal?", at: ago(9) },
-      { id: "m7", thread: rina.id, from: "synapse", text: "Bagian Anggaran masih menunggu persetujuanmu, dan bagian Risiko belum ditulis.", at: ago(9) },
-      { id: "m8", thread: "budi", from: "budi", text: "Berapa anggaran untuk konsumsi?", at: ago(20) },
-      { id: "m9", thread: "budi", from: "synapse", text: "Rp12.000.000 untuk konsumsi selama 24 jam.", at: ago(20) },
+      { id: "m6", thread: "tertahan", from: rina.id, text: "Apa yang masih menahan proposal?", at: ago(9) },
+      { id: "m7", thread: "tertahan", from: "synapse", text: "Bagian Anggaran masih menunggu persetujuanmu, dan bagian Risiko belum ditulis.", at: ago(9) },
+      { id: "m8", thread: "konsumsi", from: "budi", text: "Berapa anggaran untuk konsumsi?", at: ago(20) },
+      { id: "m9", thread: "konsumsi", from: "synapse", text: "Rp12.000.000 untuk konsumsi selama 24 jam.", at: ago(20) },
     ],
     context: [
       { id: "c1", name: "Brief acara", text: "Hackathon 24 jam untuk 200 mahasiswa. Anggaran Rp45.000.000. Tempat: aula kampus.", addedBy: rina.id },

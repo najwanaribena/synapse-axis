@@ -2,10 +2,11 @@ import { ProjectCover } from "./Emblem";
 import { activeSprint, isActive, nameOf } from "@/shared";
 import { ArrowRight, Check } from "lucide-react";
 import { daysBetween, formatDate, timeAgo, today } from "@/lib/dates";
+import { ideasFor } from "@/state/ideas";
 import { waitingFor } from "@/state/waiting";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
-import { AskBar } from "./AskBar";
+import { AgentComposer } from "./agent/AgentComposer";
 import { Face } from "./landing/Face";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -37,7 +38,7 @@ function FirstSteps({ onView }: { onView: (id: string) => void }) {
 }
 
 export function HomePage({ onView }: { onView: (id: string) => void }) {
-  const { project, me, openResult, openTask } = useWorkspace();
+  const { project, me, openResult, openTask, agent } = useWorkspace();
   const now = today(), sprint = activeSprint(project), waiting = waitingFor(project, me.id);
   const stuck = project.tasks.filter((t) => t.blocked && t.status !== "selesai" && t.owner !== me.id);
   const inside = sprint ? project.tasks.filter((t) => t.sprintId === sprint.id) : [], done = inside.filter((t) => t.status === "selesai").length;
@@ -56,10 +57,11 @@ export function HomePage({ onView }: { onView: (id: string) => void }) {
       <section aria-label="Minta bantuan agent" className="tint-blue relative isolate rounded-[1.5rem] border border-[color-mix(in_oklab,var(--tint),var(--dot)_18%)] px-4 pt-6 pb-4 shadow-[0_4px_0_color-mix(in_oklab,var(--tint),var(--dot)_24%)] sm:px-6 sm:pb-6">
         <span aria-hidden className="tint-blue absolute inset-0 -z-1 overflow-hidden rounded-[1.5rem] before:absolute before:inset-0 before:bg-[var(--dot)] before:opacity-20 before:[mask:url(/dither/card.webp)_100%_0/720px_510px_no-repeat]" />
         <div className="flex items-end justify-between gap-4">
-          <div className="pb-5"><h1 className="text-[1.75rem] leading-tight text-balance">{greeting()}, {me.name.split(" ")[0]}</h1><p className="mt-1 text-pretty text-foreground/75">{waiting.length ? `Ada ${waiting.length} hal yang menunggu kamu.` : "Tidak ada yang menunggu kamu sekarang."} Butuh bantuan? Tulis di bawah ini.</p></div>
+          <div className="pb-5"><h1 className="text-[1.75rem] leading-tight text-balance">{greeting()}, {me.name.split(" ")[0]}</h1><p className="mt-1 text-pretty text-foreground/75">{waiting.length ? `Ada ${waiting.length} hal yang menunggu kamu.` : "Tidak ada yang menunggu kamu sekarang."} Tulis yang kamu butuhkan, agent yang mengerjakan.</p></div>
           <Face role="umum" happy={busy > 0 || waiting.length === 0} className="-mt-3 -mb-3 size-24 max-sm:hidden sm:size-32" />
         </div>
-        <AskBar large />
+        <AgentComposer large />
+        <ul aria-label="Contoh permintaan" className="mt-3 flex flex-wrap gap-2">{ideasFor(project).map((idea) => <li key={idea}><Button variant="outline" size="sm" onClick={() => void agent.ask(idea)}>{idea}</Button></li>)}</ul>
       </section>
       <FirstSteps onView={onView} />
 

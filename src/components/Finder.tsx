@@ -1,5 +1,5 @@
 import { codeOf, currentContent, nameOf } from "@/shared";
-import { FileText, MessagesSquare, Search, StickyNote } from "lucide-react";
+import { Bot, FileText, MessagesSquare, Search, StickyNote } from "lucide-react";
 import { OutputIcon } from "./OutputIcon";
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { roomName } from "@/state/chat";
@@ -22,7 +22,7 @@ const Marked = ({ text, words }: { text: string; words: string }) => { const i =
 
 /** Satu kotak untuk menemukan tugas, dokumen, catatan, obrolan, dan halaman. Dibuka dari tombolnya atau dengan Ctrl K. */
 export function Finder({ onView, onUnit, onChat }: { onView: (id: string) => void; onUnit: (outputId: string, unitId: string) => void; onChat: (thread: string, root?: string) => void }) {
-  const { project, me, openTask } = useWorkspace();
+  const { project, openTask } = useWorkspace();
   const [open, setOpen] = useState(false), [query, setQuery] = useState(""), [at, setAt] = useState(0);
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); } };
@@ -34,11 +34,12 @@ export function Finder({ onView, onUnit, onChat }: { onView: (id: string) => voi
     ...sections.filter((s) => has(s.name)).map(({ id, name, Icon }) => ({ id, group: "Halaman", label: name, icon: <Icon aria-hidden className="size-4 text-muted-foreground" />, open: () => onView(id) })),
     ...project.outputs.filter((o) => has(o.name)).map((o) => ({ id: o.id, group: "Dokumen", label: o.name, icon: <OutputIcon type={o.type} className="size-4 text-muted-foreground" />, open: () => onView(o.id) })),
     ...project.tasks.filter((t) => words && has(`${codeOf(project, t)} ${t.title} ${t.description} ${t.blocked}`)).sort((a, b) => Number(has(b.title)) - Number(has(a.title))).slice(0, 6).map((t) => ({ id: t.id, group: "Tugas", label: t.title, snippet: words && !has(`${codeOf(project, t)} ${t.title}`) ? around(has(t.description) ? t.description : t.blocked, words) : undefined, hint: codeOf(project, t), icon: <StatusDot status={t.status} />, open: () => openTask(t.id) })),
+    ...project.threads.filter((t) => words && has(t.title)).slice(-4).reverse().map((t) => ({ id: t.id, group: "Thread", label: t.title, icon: <Bot aria-hidden className="size-4 text-muted-foreground" />, open: () => onChat(t.id) })),
     // Isi baru dicari mulai dua huruf, supaya hasilnya tidak penuh oleh kecocokan kebetulan.
     ...(words.length < 2 ? [] : [
       ...project.outputs.flatMap((o) => o.units.map((u) => ({ o, u, c: currentContent(u) }))).filter(({ c }) => has(`${c.heading} ${c.body}`)).slice(0, 5).map(({ o, u, c }) => ({ id: `${o.id}-${u.id}`, group: "Isi dokumen", label: c.heading, hint: o.name, snippet: around(c.body, words), icon: <FileText aria-hidden className="size-4 text-muted-foreground" />, open: () => onUnit(o.id, u.id) })),
       ...project.context.filter((c) => has(`${c.name} ${c.text}`)).slice(0, 4).map((c) => ({ id: c.id, group: "Catatan", label: c.name, snippet: around(c.text, words), icon: <StickyNote aria-hidden className="size-4 text-muted-foreground" />, open: () => onView("catatan") })),
-      ...project.messages.filter((m) => m.text && !m.event && has(m.text)).slice(-4).reverse().map((m) => ({ id: m.id, group: "Obrolan", label: nameOf(project, m.from), hint: roomName(project, m.thread, me.id), snippet: around(m.text, words), icon: <MessagesSquare aria-hidden className="size-4 text-muted-foreground" />, open: () => onChat(m.thread, m.replyTo) })),
+      ...project.messages.filter((m) => m.text && !m.event && has(m.text)).slice(-4).reverse().map((m) => ({ id: m.id, group: "Obrolan", label: nameOf(project, m.from), hint: roomName(project, m.thread), snippet: around(m.text, words), icon: <MessagesSquare aria-hidden className="size-4 text-muted-foreground" />, open: () => onChat(m.thread, m.replyTo) })),
     ]),
   ];
   const close = () => { setOpen(false); setQuery(""); setAt(0); };

@@ -1,7 +1,9 @@
-import { type Project, workOf } from "@/shared";
+import { type Output, type Project, workOf } from "@/shared";
 
 /** Contoh permintaan yang cocok dengan isi project saat ini. */
-export function ideasFor(p: Project): string[] {
+export function ideasFor(p: Project, output?: Output): string[] {
+  if (output) return output.units.length ? { doc: ["Tulis bagian risiko", "Periksa bahasanya"], slides: ["Tambah slide tentang risiko", "Persingkat tiap slide"], web: ["Buat warnanya lebih hangat", "Tambah bagian tanya jawab"] }[output.type]
+    : { doc: ["Isi dari catatan tim"], slides: ["Buat 5 slide dari catatan tim"], web: ["Buat halaman pengumuman dari catatan tim"] }[output.type];
   const open = workOf(p).filter((t) => t.status !== "selesai");
   return [open.some((t) => t.blocked) ? "Apa saja yang tertahan?" : open.some((t) => t.due) ? "Tenggat minggu ini apa saja?" : "", open.length > 2 ? "Siapa yang tugasnya paling banyak?" : "Bagi persiapan jadi tugas", "Buatkan pengumuman untuk tim"].filter(Boolean);
 }

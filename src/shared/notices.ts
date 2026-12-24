@@ -27,11 +27,11 @@ export function notify(before: Project, after: Project, actor: ActorId, command?
     const draft = before.outputs.find((o) => o.id === command.outputId)?.units.find((u) => u.id === command.unitId)?.draft;
     if (draft) tell([draft.requestedBy], actor, `${command.type === "draft.approve" ? "menyetujui" : "menolak"} draf "${draft.content.heading}"`, { kind: "draf", view: command.outputId });
   }
-  if (command?.type === "message.send") {
+  if (command?.type === "message.send" || command?.type === "thread.send") {
     const words = new Set(command.text.toLowerCase().match(/@[\p{L}\d]+/gu));
     const mentioned = after.members.filter((m) => words.has(`@${m.name.split(" ")[0].toLowerCase()}`)).map((m) => m.id);
-    const { thread, replyTo: root } = command, link = { kind: "obrolan" as const, view: "obrolan", thread, root }, short = command.text.slice(0, 80);
-    tell(mentioned, actor, `menyebutmu di obrolan: ${short}`, link);
+    const { thread } = command, root = command.type === "message.send" ? command.replyTo : undefined, link = { kind: "obrolan" as const, view: command.type === "message.send" ? "obrolan" : "agent", thread, root }, short = command.text.slice(0, 80);
+    tell(mentioned, actor, `menyebutmu di ${command.type === "message.send" ? "obrolan" : "thread"}: ${short}`, link);
     if (root) tell(before.messages.filter((m) => m.id === root || m.replyTo === root).map((m) => m.from).filter((id) => !mentioned.includes(id)), actor, `membalas di obrolan: ${short}`, link);
   }
   if (command?.type === "call.join" && !before.calls.some((h) => h.thread === command.thread)) {

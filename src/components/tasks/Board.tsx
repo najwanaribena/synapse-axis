@@ -22,7 +22,7 @@ function Card({ task, handle, dragging }: { task: Task; handle?: React.ReactNode
       <h3 className={`leading-snug font-medium break-words ${task.epicId ? "" : "pr-7"}`}><button type="button" onClick={() => openTask(task.id)} className="text-left outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50">{task.title}<span className="sr-only">, {codeOf(project, task)}</span></button></h3>
       {task.blocked && <p className="mt-1.5 line-clamp-2 break-words text-destructive">Tertahan: {task.blocked}</p>}
       {(task.type !== "task" || (task.priority === "tinggi" && task.status !== "selesai")) && <div className="mt-2 flex flex-wrap gap-x-3 text-[0.8125rem]"><TypeMark type={task.type} />{task.priority === "tinggi" && task.status !== "selesai" && <HighMark />}</div>}
-      <div className="mt-2.5 flex items-center gap-x-3 text-[0.8125rem] text-muted-foreground">
+      <div className="mt-2.5 flex items-center gap-x-2.5 text-[0.8125rem] text-muted-foreground">
         {task.due && task.status !== "selesai" && <span className={`whitespace-nowrap ${late ? "font-medium text-destructive" : ""}`}>{late && "Lewat "}{formatDate(task.due)}</span>}
         {task.checklist.length > 0 && <span className="flex items-center gap-1"><CheckSquare aria-hidden className="size-3.5" /><span className="sr-only">Langkah selesai </span>{done}/{task.checklist.length}</span>}
         {task.comments.length > 0 && <span className="flex items-center gap-1"><MessageSquare aria-hidden className="size-3.5" /><span className="sr-only">Komentar </span>{task.comments.length}</span>}
@@ -45,7 +45,7 @@ function DraggableCard({ task }: { task: Task }) {
 function Column({ status, tasks, sprintId }: { status: TaskStatus; tasks: Task[]; sprintId: string }) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
   return (
-    <section ref={setNodeRef} aria-label={statusMeta[status].label} className={`flex w-[80vw] max-w-xs shrink-0 snap-start flex-col rounded-2xl p-2 transition-colors sm:w-auto sm:max-w-none sm:min-w-48 sm:flex-1 ${isOver ? "bg-accent" : "bg-muted"}`}>
+    <section ref={setNodeRef} aria-label={statusMeta[status].label} className={`flex w-[80vw] max-w-xs shrink-0 snap-start flex-col rounded-2xl p-2 transition-colors sm:w-auto sm:max-w-none sm:min-w-52 sm:flex-1 ${isOver ? "bg-accent" : "bg-muted"}`}>
       <h2 className="mb-1.5 flex h-9 items-center gap-2 px-2 text-sm"><StatusTag status={status} /><span className="text-muted-foreground tabular-nums">{tasks.length}</span></h2>
       <ul className="min-h-16 flex-1 space-y-2.5">{tasks.map((t) => <DraggableCard key={t.id} task={t} />)}</ul>
       {status === "todo" && <div className="pt-2"><NewTask sprintId={sprintId} trigger={<Button variant="ghost" className="w-full justify-start text-muted-foreground"><Plus /> Tambah tugas</Button>} /></div>}

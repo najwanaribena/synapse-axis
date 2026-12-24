@@ -4,7 +4,7 @@ import { Face } from "./Face";
 const questions = [
   ["Apa bedanya dengan pakai ChatGPT masing-masing?", "Kalau setiap orang punya AI sendiri, hasilnya juga sendiri-sendiri dan harus digabung manual. Di Synapse, brief cukup ditulis sekali, lalu seluruh tim melihat permintaan dan hasil yang sama."],
   ["Apakah AI bisa mengubah dokumen tanpa izin?", "Tidak. Kami hanya membuat draf. Dokumennya baru berubah setelah Ketua setuju, dan versi sebelumnya masih bisa dikembalikan."],
-  ["Siapa saja yang bisa membaca obrolan?", "Semua anggota project, termasuk obrolan tiap anggota dengan agent. Orang di luar project tidak bisa membukanya."],
+  ["Siapa saja yang bisa membaca obrolan?", "Semua anggota project, termasuk thread dengan agent. Orang di luar project tidak bisa membukanya."],
   ["Apakah hasil AI selalu benar?", "Belum tentu. Kami bisa salah membaca angka atau melewatkan detail. Karena itu setiap hasil masuk sebagai draf dulu, supaya timmu bisa mengeceknya sebelum disetujui."],
 ];
 

@@ -1,37 +1,36 @@
-import { type Content, currentContent, isActive, nameOf, type Output, type Unit } from "@/shared";
+import { type Content, currentContent, draftKey, isActive, nameOf, type Output, type Unit } from "@/shared";
 import { diffWords } from "diff";
-import { ChevronLeft, ChevronRight, Sparkle } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Ellipsis, Pencil, Sparkle, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
+import { ideasFor } from "@/state/ideas";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { FormDialog } from "./FormDialog";
-import { Page } from "./Page";
+import { Face } from "./landing/Face";
+import { Empty, Page } from "./Page";
 import { DocBones, SlideBones } from "./Skeletons";
 import { WebView } from "./WebView";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { Textarea } from "./ui/textarea";
-
-/** Agent yang paling cocok mengerjakan tiap jenis dokumen. */
-export const suitedRole = { doc: "penulis", slides: "desainer", web: "umum" } as const;
+import { Input } from "./ui/input";
 
 /** Objek baru tiap kali dibuka, supaya bagian yang sama bisa dituju lagi. */
 export interface Focus { unitId: string }
 
 const Text = ({ children }: { children: string }) => <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{children}</Markdown>;
 const quickActions = [
-  { id: "singkat", label: "Persingkat", prompt: "Persingkat bagian ini tanpa menghilangkan fakta penting." },
-  { id: "rinci", label: "Tambah rincian", prompt: "Tambah rincian bagian ini berdasarkan konteks yang ada." },
-  { id: "jelas", label: "Perjelas bahasanya", prompt: "Perjelas bahasa bagian ini supaya mudah dipahami pembaca baru." },
+  { id: "singkat", label: "Persingkat", prompt: (name: string) => `Persingkat bagian ${name} tanpa menghilangkan fakta penting` },
+  { id: "rinci", label: "Tambah rincian", prompt: (name: string) => `Tambah rincian bagian ${name} berdasarkan bahan yang ada` },
+  { id: "jelas", label: "Perjelas bahasanya", prompt: (name: string) => `Perjelas bahasa bagian ${name} supaya mudah dipahami pembaca baru` },
 ] as const;
 
 export function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; outputId: string; comparing: boolean; onToggle: () => void }) {
   const { project, me, send } = useWorkspace();
   const draft = unit.draft!;
-  const review = async (type: "draft.approve" | "draft.reject") => { if (await send({ type, outputId, unitId: unit.id })) toast.success(`${draft.content.heading} ${type === "draft.approve" ? "disetujui" : "ditolak"}`); };
+  const review = async (type: "draft.approve" | "draft.reject") => { if (await send({ type, outputId, unitId: unit.id, draftId: draftKey(draft) })) toast.success(`${draft.content.heading} ${type === "draft.approve" ? "disetujui" : "ditolak"}`); };
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-ai-ink">
       <p className="mr-auto"><span className="font-semibold">Draf {nameOf(project, draft.agentId)}</span> · diminta {nameOf(project, draft.requestedBy)}{draft.sources.length > 0 && ` · dari ${draft.sources.join(", ")}`}</p>
@@ -46,23 +45,19 @@ export function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; 
 }
 
 function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
-  const { project, me, send } = useWorkspace();
-  const { heading } = currentContent(unit);
-  const ask = (prompt: string) => send({ type: "run.start", agentId: project.agents[0].id, prompt: `${prompt} (${heading})`, outputId, unitId: unit.id });
+  const { me, send, agent } = useWorkspace();
+  const { heading } = currentContent(unit), about = { outputId, unitId: unit.id };
   const canRestore = !unit.draft && unit.history.length > 0 && me.role === "Ketua";
   return (
-    <span className="flex shrink-0">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Ubah ${heading}`}><Sparkle /> Ubah</Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-60">
-          <DropdownMenuLabel>Minta Synapse</DropdownMenuLabel>
-          {quickActions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void ask(a.prompt).then((ok) => ok && toast("Permintaan dikirim ke Synapse"))}>{a.label}</DropdownMenuItem>)}
-          {canRestore && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void send({ type: "unit.restore", outputId, unitId: unit.id })}>Kembalikan versi sebelumnya</DropdownMenuItem></>}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <FormDialog trigger={<Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Tulis permintaan untuk ${heading}`}>Minta sendiri</Button>} title={`Ubah ${heading}`} description="Synapse hanya mengubah bagian ini. Hasilnya menjadi draf yang perlu disetujui Ketua." submitLabel="Kirim ke Synapse"
-          onSubmit={(v) => ask(v.prompt)} fields={[{ name: "prompt", label: "Permintaan", validate: (v) => (v ? undefined : "Tulis perubahan yang kamu mau."), render: (p) => <Textarea {...p} rows={4} maxLength={3000} /> }]} />
-    </span>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="shrink-0 text-muted-foreground" aria-label={`Ubah ${heading}`}><Sparkle /> Ubah</Button></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={(e) => e.preventDefault()}>
+        <DropdownMenuLabel>Minta agent</DropdownMenuLabel>
+        {quickActions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void agent.ask(a.prompt(heading), { about })}>{a.label}</DropdownMenuItem>)}
+        <DropdownMenuItem onSelect={() => agent.open("", { about })}>Tulis sendiri</DropdownMenuItem>
+        {canRestore && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void send({ type: "unit.restore", outputId, unitId: unit.id })}>Kembalikan versi sebelumnya</DropdownMenuItem></>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -141,14 +136,8 @@ function Slides({ output, focus }: { output: Output; focus: Focus | null }) {
 }
 
 function EmptyOutput({ output }: { output: Output }) {
-  const { project, send } = useWorkspace();
-  const [prompt, setPrompt] = useState("");
-  const agent = project.agents.find((a) => a.role === suitedRole[output.type]) ?? project.agents[0];
-  const run = project.runs.find((r) => r.outputId === output.id && isActive(r)), last = project.runs.findLast((r) => r.outputId === output.id);
-  const failed = last?.state === "gagal" ? last : undefined;
-  // Permintaan yang gagal dikembalikan ke kotaknya, supaya tidak perlu ditulis ulang.
-  useEffect(() => { if (failed) setPrompt((now) => now || failed.prompt); }, [failed?.id]);
-  const submit = async (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && await send({ type: "run.start", agentId: agent.id, prompt: prompt.trim(), outputId: output.id })) setPrompt(""); };
+  const { project, agent } = useWorkspace(), about = { outputId: output.id };
+  const run = project.runs.find((r) => r.outputId === output.id && isActive(r));
   if (run) return (
     <div>
       <div role="status" className="mb-10 flex items-center gap-3 rounded-xl bg-ai p-4 text-sm"><ActorAvatar project={project} id={run.agentId} /><div className="min-w-0"><p className="font-medium">{nameOf(project, run.agentId)} sedang menyusun draf pertama</p><p className="shimmer w-fit max-w-full truncate">{run.steps.at(-1) ?? (output.type === "web" ? "Biasanya selesai dalam satu sampai tiga menit" : "Biasanya selesai dalam setengah menit")}</p></div></div>
@@ -156,26 +145,38 @@ function EmptyOutput({ output }: { output: Output }) {
     </div>
   );
   return (
-    <form onSubmit={submit} className="tile p-4">
-      <h2 className="font-semibold">Mau diisi apa?</h2>
-      <p className="mt-1 mb-3 text-sm text-muted-foreground">Ceritakan isi yang kamu mau. {agent.name} menulis draf pertamanya dari Catatan tim.</p>
-      {last?.reply && <p role="status" className={`mb-3 rounded-xl px-3 py-2.5 text-sm whitespace-pre-line ${failed ? "bg-tag-red text-tag-red-ink" : "bg-ai"}`}>{last.reply}</p>}
-      <Textarea aria-label="Isi yang kamu mau" rows={3} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={{ doc: "Misalnya: proposal seminar satu hari untuk 100 peserta", slides: "Misalnya: 5 slide untuk meyakinkan sponsor", web: "Misalnya: halaman pengumuman acara dengan jadwal dan cara mendaftar" }[output.type]} />
-      <Button type="submit" className="mt-3" disabled={!prompt.trim()}>Buat draf pertama</Button>
-    </form>
+    <Empty face={<Face role="penulis" className="mb-2 size-24" />} title="Masih kosong" text="Ceritakan isinya ke agent. Draf pertamanya ditulis dari Catatan tim.">
+      <div className="flex flex-wrap justify-center gap-2"><Button onClick={() => agent.open("", { about })}>Minta agent menulis</Button>{ideasFor(project, output).map((idea) => <Button key={idea} variant="outline" onClick={() => void agent.ask(idea, { about })}>{idea}</Button>)}</div>
+    </Empty>
   );
 }
 
-export function OutputView({ output, focus }: { output: Output; focus: Focus | null }) {
+function OutputMenu({ output, onGone }: { output: Output; onGone: () => void }) {
+  const { me, send } = useWorkspace(), [dialog, setDialog] = useState("");
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button variant="outline" size="icon" aria-label={`Atur ${output.name}`}><Ellipsis /></Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48"><DropdownMenuItem onSelect={() => setDialog("nama")}><Pencil /> Ganti nama</DropdownMenuItem>{me.role === "Ketua" && <DropdownMenuItem variant="destructive" onSelect={() => setDialog("hapus")}><Trash2 /> Hapus dokumen</DropdownMenuItem>}</DropdownMenuContent>
+      </DropdownMenu>
+      <FormDialog open={dialog === "nama"} onOpenChange={(open) => { if (!open) setDialog(""); }} title="Ganti nama dokumen" description="Nama baru langsung terlihat oleh seluruh tim." submitLabel="Simpan" onSubmit={(v) => send({ type: "output.update", outputId: output.id, name: v.name })}
+        fields={[{ name: "name", label: "Nama", validate: (v) => (v ? undefined : "Beri nama dokumen ini."), render: (p) => <Input {...p} defaultValue={output.name} maxLength={60} autoComplete="off" /> }]} />
+      <FormDialog open={dialog === "hapus"} onOpenChange={(open) => { if (!open) setDialog(""); }} title={`Hapus ${output.name}?`} description="Isi, draf, dan versi lamanya hilang untuk seluruh tim. Ini tidak bisa dibatalkan." red submitLabel="Hapus" fields={[]}
+        onSubmit={async () => { const ok = await send({ type: "output.delete", outputId: output.id }); if (ok) onGone(); return ok; }} />
+    </>
+  );
+}
+
+export function OutputView({ output, focus, onView }: { output: Output; focus: Focus | null; onView: (id: string) => void }) {
   const { project, me, send } = useWorkspace();
   const drafts = output.units.filter((u) => u.draft);
   const leader = project.members.find((m) => m.role === "Ketua")!;
   const show = (id: string) => document.getElementById(`unit-${id}`)?.scrollIntoView({ block: "start" });
   useEffect(() => { if (focus) show(focus.unitId); }, [focus]);
   const isDoc = output.type === "doc";
-  const approveAll = async () => { for (const u of drafts) if (!(await send({ type: "draft.approve", outputId: output.id, unitId: u.id }))) return; toast.success(`${drafts.length} draf disetujui`); };
+  const approveAll = async () => { for (const u of drafts) if (!(await send({ type: "draft.approve", outputId: output.id, unitId: u.id, draftId: draftKey(u.draft!) }))) return; toast.success(`${drafts.length} draf disetujui`); };
   return (
-    <Page title={output.name} actions={me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>} wide={!isDoc} properties={[
+    <Page title={output.name} actions={<div className="flex gap-2">{me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>}<OutputMenu output={output} onGone={() => onView("dokumen")} /></div>} wide={!isDoc} properties={[
       ["Status", output.units.length === 0 ? "Belum ada isi" : drafts.length
         ? <><span className="font-medium text-ai-ink">{drafts.length} draf perlu diperiksa</span>{isDoc && <Button variant="link" size="sm" onClick={() => show(drafts[0].id)}>Lihat draf</Button>}</>
         : "Semua disetujui"],

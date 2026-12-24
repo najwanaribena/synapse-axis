@@ -1,10 +1,15 @@
-import { addTasks, isScratch, log, mapOutput, mapTask, nameOf, newTask, releaseTask, removeTask, settleTask, uid } from "./apply";
+import { perform } from "./actions";
+import { isScratch, log, mapOutput, mapTask, nameOf, releaseTask, removeTask, settleTask, uid } from "./apply";
 import { notify } from "./notices";
 import type { ChangedUnit } from "./outputs";
-import type { ActorId, Priority, Project, Run } from "./types";
+import type { Output, Project, Result, Run } from "./types";
 
-export interface ProposedTask { title: string; owner: ActorId; due: string; priority: Priority; description: string }
-export interface RunResult { changes: ChangedUnit[]; tasks: ProposedTask[]; reply: string; /** Bahan yang disebut agent sebagai dasar jawabannya. */ sources?: string[] }
+export interface RunResult {
+  /** Bagian yang ditulis agent, di dokumen mana pun. */ changes: (ChangedUnit & { outputId: string })[];
+  /** Dokumen yang baru dibuatnya. */ created?: Pick<Output, "id" | "name" | "type">[];
+  /** Perintah untuk project, dibaca oleh `perform`. */ actions?: unknown[];
+  reply: string; /** Bahan yang disebut agent sebagai dasar jawabannya. */ sources?: string[];
+}
 
 const patchRun = (p: Project, id: string, change: Partial<Run>): Project => ({ ...p, runs: p.runs.map((r) => (r.id === id ? { ...r, ...change } : r)) });
 const running = (p: Project, id: string) => p.runs.find((r) => r.id === id && r.state === "jalan");
@@ -16,36 +21,49 @@ export const addStep = (p: Project, id: string, step: string): Project => {
   return !run || run.steps.at(-1) === step ? p : patchRun(p, id, { steps: [...run.steps, step].slice(-20) });
 };
 
-export function finishRun(p: Project, id: string, result: RunResult): Project {
-  const run = running(p, id);
-  if (!run) return p;
-  let next = patchRun(p, id, { state: "selesai", reply: result.reply, sources: result.sources, endedAt: Date.now() });
-  const replacedTasks = new Set<string>();
-  if (run.outputId && result.changes.length) {
-    const sources = result.sources ?? p.context.filter((c) => run.steps.some((s) => s.includes(c.name))).map((c) => c.name);
-    next = mapOutput(next, run.outputId, (o) => {
+/** Menaruh tulisan agent sebagai draf di dokumennya. */
+function addDrafts(p: Project, run: Run, result: RunResult): { next: Project; did: Result[]; replacedTasks: Set<string> } {
+  const did: Result[] = [], replacedTasks = new Set<string>(), sources = result.sources ?? [];
+  const created = (result.created ?? []).filter((o) => result.changes.some((c) => c.outputId === o.id));
+  let next: Project = { ...p, outputs: [...p.outputs, ...created.map((o) => ({ ...o, units: [] }))] };
+  for (const { id: outputId, name } of next.outputs) {
+    const changes = result.changes.filter((c) => c.outputId === outputId);
+    if (!changes.length) continue;
+    next = mapOutput(next, outputId, (o) => {
       const units = [...o.units];
-      for (const { unitId, content } of result.changes) {
-        const draft = { content, requestedBy: run.requestedBy, agentId: run.agentId, sources, taskId: run.taskId };
+      for (const { unitId, content } of changes) {
+        const draft = { id: run.id, content, requestedBy: run.requestedBy, agentId: run.agentId, sources, taskId: run.taskId };
         const i = units.findIndex((u) => u.id === unitId);
         if (i < 0) units.push({ id: unitId, official: null, draft, history: [] });
         else { const old = units[i].draft?.taskId; if (old && old !== run.taskId) replacedTasks.add(old); units[i] = { ...units[i], draft }; }
       }
       return { ...o, units };
     });
-    next = log(next, run.agentId, `mengirim draf ${result.changes.map((c) => c.content.heading).join(", ").slice(0, 120)}`);
+    const parts = changes.map((c) => c.content.heading).join(", ").slice(0, 120);
+    did.push({ text: changes.length > 3 || parts === name ? `Draf ${name}${changes.length > 1 ? `, ${changes.length} bagian` : ""}` : `Draf ${name}: ${parts}`, view: outputId, unitId: changes[0].unitId });
+    next = log(next, run.agentId, `mengirim draf ${parts}`);
   }
+  if (result.changes.length) next = mapTask(next, run.taskId, { outputId: result.changes[0].outputId });
+  return { next, did, replacedTasks };
+}
+/** Perintah agent yang akan ditolak kalau dijalankan sekarang, supaya agent sempat memperbaikinya. */
+export function refusals(p: Project, id: string, result: RunResult): string[] {
+  const run = running(p, id);
+  return run && result.actions?.length ? perform(addDrafts(p, run, result).next, run, result.actions).failed : [];
+}
+
+export function finishRun(p: Project, id: string, result: RunResult): Project {
+  const run = running(p, id);
+  if (!run) return p;
+  const { next: drafted, did, replacedTasks } = addDrafts(p, run, result), done = perform(drafted, run, result.actions ?? []);
+  const reply = [result.reply, ...(done.failed.length ? [`Yang tidak bisa kulakukan: ${done.failed.join(" ")}`] : [])].join("\n\n");
+  let next = patchRun(done.project, id, { state: "selesai", reply, sources: result.sources, did: [...did, ...done.did], asks: done.asks.length ? done.asks : undefined, endedAt: Date.now() });
   const about = next.tasks.find((t) => t.id === run.aboutTaskId);
   if (about && result.reply) next = mapTask(next, about.id, { comments: [...about.comments, { id: uid(), from: run.agentId, text: result.reply, at: Date.now() }].slice(-100) });
   // Draf lama yang tergantikan tidak perlu direview lagi.
   for (const taskId of replacedTasks) next = settleTask(next, taskId);
-  if (result.tasks.length) {
-    next = addTasks(next, result.tasks.map((t) => newTask(t, run.agentId)));
-    next = log(next, run.agentId, `membagi pekerjaan menjadi ${result.tasks.length} tugas`);
-  }
-  // Pertanyaan biasa cukup dijawab di obrolan, jadi tugas sementaranya tidak ditinggal di papan.
-  const answered = isScratch(next, run) && !result.changes.length && !result.tasks.length;
-  next = answered ? removeTask(next, run.taskId) : settleTask(next, run.taskId);
+  // Tugas sementara hanya ditinggal di papan kalau ada draf yang perlu diperiksa.
+  next = isScratch(next, run) && !result.changes.length ? removeTask(next, run.taskId) : settleTask(next, run.taskId);
   return notify(p, next, run.agentId);
 }
 

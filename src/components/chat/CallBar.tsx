@@ -63,7 +63,7 @@ function Active({ call, camera, onLeave }: { call: Call; camera: boolean; onLeav
   const [open, setOpen] = useState(camera), [note, setNote] = useState("");
   const mic = useDevice("audio"), cam = useDevice("video"), speaking = useSpeaking(mic.stream);
   useEffect(() => { if (camera) void cam.toggle(); }, []);
-  const room = roomName(project, call.thread, me.id);
+  const room = roomName(project, call.thread);
   const micButton = <Button variant={mic.stream ? "secondary" : "outline"} size="icon" aria-pressed={!!mic.stream} aria-label={mic.stream ? "Matikan mikrofon" : "Nyalakan mikrofon"} onClick={() => void mic.toggle()}>{mic.stream ? <Mic /> : <MicOff />}</Button>;
   const leave = <Button variant="destructive" onClick={() => onLeave(note.trim())}><PhoneOff /> Keluar</Button>;
   return (

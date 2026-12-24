@@ -12,7 +12,7 @@ import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Textarea } from "./ui/textarea";
 
-export const agentTabs: [string, string][] = [["agent", "Minta bantuan"], ["otomatis", "Otomatis"]];
+export const agentTabs: [string, string][] = [["agent", "Thread"], ["daftar-agent", "Daftar agent"], ["otomatis", "Otomatis"]];
 
 /** Pilihan disimpan sebagai teks "jenis:isi" supaya muat di satu kolom formulir. */
 const whens: Record<string, [string, RuleWhen]> = {

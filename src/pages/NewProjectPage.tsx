@@ -59,8 +59,8 @@ export function NewProjectPage() {
     const command = (body: Command) => change(`/projects/${made.id}/commands`, { body });
     await savePicture("projects", made.id, "picture", v.picture);
     if (v.context.trim()) await command({ type: "context.add", name: "Brief", text: v.context.trim() });
-    await command({ type: "message.send", thread: "grup", text: `@${v.kind} ${v.want.trim()}` });
-    navigate(`/p/${made.id}`);
+    const thread = crypto.randomUUID(), asked = await command({ type: "thread.send", thread, fresh: true, text: `@${v.kind} ${v.want.trim()}` });
+    navigate(asked ? `/p/${made.id}/agent?thread=${thread}` : `/p/${made.id}`);
   };
   const titles = ["Apa yang mau kalian buat?", "Apa yang perlu diketahui agent?", "Siapa saja yang ikut?"];
   return (

@@ -64,6 +64,6 @@ function Live({ id, view, user }: { id: string; view?: string; user: User }) {
 export default function LivePage({ id, view }: { id: string; view?: string }) {
   const { user, loading } = useSession();
   if (loading) return <WorkspaceSkeleton view={view} />;
-  if (!user) return <Redirect to={`/login?next=${encodeURIComponent(`/p/${id}${view ? `/${view}` : ""}`)}`} />;
+  if (!user) return <Redirect to={`/login?next=${encodeURIComponent(`/p/${id}${view ? `/${view}` : ""}${location.search}`)}`} />;
   return <Live id={id} view={view} user={user} />;
 }

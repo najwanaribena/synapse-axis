@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { timeAgo } from "@/lib/dates";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
-import { RunCard } from "../RunCard";
+import { ThreadLink } from "../agent/ThreadLink";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -37,7 +37,7 @@ function DateInput({ value, onSave, ...rest }: { value: string; onSave: (v: stri
 }
 
 function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
-  const { project, me, send, openResult, openTask } = useWorkspace();
+  const { project, me, send, openResult, openTask, agent: desk } = useWorkspace();
   const [item, setItem] = useState(""), [comment, setComment] = useState("");
   const update = (patch: TaskPatch) => void send({ type: "task.update", taskId: task.id, patch });
   const agent = findAgent(project, task.owner);
@@ -83,8 +83,8 @@ function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
       {!group && (agent || run) && !hasDraft && (
         <section className="tile p-3">
           <h3 className="font-semibold">Pekerjaan agent</h3>
-          {run && <RunCard project={project} run={run} me={me.id} onOpen={(id) => { onClose(); openResult(id); }} onCancel={(runId) => void send({ type: "run.cancel", runId })} />}
-          {agent && !(run && isActive(run)) && !hasDraft && <Button className="mt-2" size="sm" onClick={() => void send({ type: "run.start", agentId: agent.id, taskId: task.id, prompt: [task.title, task.description].filter(Boolean).join("\n") })}><Play /> Jalankan dengan {agent.name}</Button>}
+          {run && project.threads.some((t) => t.id === run.thread) && <ThreadLink id={run.thread} onOpen={onClose} />}
+          {agent && !(run && isActive(run)) && <Button className="mt-2.5" size="sm" onClick={() => { onClose(); void desk.ask(`Kerjakan ${codeOf(project, task)}: ${task.title}`, { about: { taskId: task.id }, agentId: agent.id, fresh: true }); }}><Play /> Jalankan dengan {agent.name}</Button>}
         </section>
       )}
       <section><h3 className="mb-1.5 font-semibold">Deskripsi</h3><LazyText multiline aria-label="Deskripsi" value={task.description} maxLength={4000} placeholder="Hal yang perlu diketahui sebelum mengerjakannya" onSave={(description) => update({ description })} /></section>

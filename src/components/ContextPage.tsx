@@ -46,7 +46,7 @@ export function ContextPage() {
               onSubmit={async (v) => { const ok = await send({ type: "context.update", contextId: c.id, name: v.name, text: v.text }); if (ok) toast.success("Catatan disimpan"); return ok; }}
               danger={c.addedBy === me.id || me.role === "Ketua" ? { label: "Hapus catatan", run: () => send({ type: "context.delete", contextId: c.id }) } : undefined} /></div>
             <p className="mt-1 line-clamp-6 flex-1 text-sm break-words whitespace-pre-line">{c.text}</p>
-            <p className="mt-3 flex items-center gap-1.5 text-sm text-muted-foreground"><ActorAvatar project={project} id={c.addedBy} />{nameOf(project, c.addedBy)}</p>
+            <p className="mt-3 flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground"><ActorAvatar project={project} id={c.addedBy} /><span className="flex-1 truncate">{nameOf(project, c.addedBy)}</span>{c.previous && <Button variant="ghost" size="sm" onClick={() => void send({ type: "context.update", contextId: c.id, ...c.previous! }).then((ok) => ok && toast.success("Isi sebelumnya dikembalikan"))}>Urungkan perubahan</Button>}</p>
           </li>
         ))}
       </ul>

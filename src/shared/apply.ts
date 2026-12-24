@@ -1,15 +1,16 @@
 import { notify } from "./notices";
 import type { Command, TaskPatch } from "./commands";
-import type { Activity, ActorId, Agent, Message, Output, Project, Rule, Run, Task, Unit } from "./types";
+import type { Activity, ActorId, Agent, Channel, Draft, Message, Output, Project, Rule, Run, Task, Thread, Unit } from "./types";
 
 export const uid = () => crypto.randomUUID();
 /** Kesalahan yang pesannya aman ditampilkan ke pengguna. */
 export class CommandError extends Error {}
 
-const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 10, history: 10, sprints: 40, rules: 20, channels: 20 };
+const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 30, history: 10, sprints: 40, rules: 20, channels: 20 };
 
 export const findAgent = (p: Project, id: ActorId) => p.agents.find((a) => a.id === id);
 export const nameOf = (p: Project, id: ActorId) => p.members.find((m) => m.id === id)?.name ?? findAgent(p, id)?.name ?? "Mantan anggota";
+export const draftKey = (d: Draft) => d.id ?? "lama";
 export const currentContent = (u: Unit) => (u.draft?.content ?? u.official)!;
 export const isActive = (r: Run) => r.state === "antre" || r.state === "jalan";
 
@@ -29,13 +30,14 @@ export const mapOutput = (p: Project, id: string, f: (o: Output) => Output): Pro
   ({ ...p, outputs: p.outputs.map((o) => (o.id === id ? f(o) : o)) });
 export const mapUnit = (p: Project, outputId: string, unitId: string, f: (u: Unit) => Unit | null): Project =>
   mapOutput(p, outputId, (o) => ({ ...o, units: o.units.flatMap((u) => (u.id === unitId ? f(u) ?? [] : u)) }));
-export const addMessage = (p: Project, thread: string, from: ActorId, text: string, extra: Pick<Message, "runId" | "replyTo" | "event"> = {}): Project =>
+export const addMessage = (p: Project, thread: string, from: ActorId, text: string, extra: Pick<Message, "runId" | "replyTo" | "event" | "opens"> = {}): Project =>
   trimMessages({ ...p, messages: [...p.messages, { id: uid(), thread, from, text, at: Date.now(), ...extra }] });
 /** Yang paling lama dibuang bersama balasannya, supaya tidak ada balasan tanpa pesan asal. */
 function trimMessages(p: Project): Project {
   if (p.messages.length <= LIMITS.messages) return p;
   const gone = new Set(p.messages.slice(0, -LIMITS.messages).map((m) => m.id));
-  return { ...p, messages: p.messages.filter((m) => !gone.has(m.id) && !gone.has(m.replyTo ?? "")) };
+  const messages = p.messages.filter((m) => !gone.has(m.id) && !gone.has(m.replyTo ?? "")), alive = new Set(messages.map((m) => m.thread));
+  return { ...p, messages, threads: p.threads.filter((t) => alive.has(t.id)) };
 }
 /** Riwayat pekerjaan yang lama dibuang, tetapi jawabannya dipindahkan ke pesannya supaya obrolan tidak menjadi kosong. */
 function trimRuns(p: Project): Project {
@@ -55,15 +57,19 @@ export function newTask(values: TaskPatch & { title: string; owner: ActorId }, r
 
 /** Tugas dan pesannya tetap ada, atas nama "Mantan anggota". */
 export const dropMember = (p: Project, id: ActorId): Project => ({
-  ...p, members: p.members.filter((m) => m.id !== id), messages: p.messages.filter((m) => m.thread !== id),
+  ...p, members: p.members.filter((m) => m.id !== id),
   calls: p.calls.map((c) => ({ ...c, people: c.people.filter((x) => x !== id) })).filter((c) => c.people.length),
 });
-/** Saluran bawaan untuk bertanya ke agent bersama-sama. */
-export const askChannel = (agent: Agent | undefined, createdBy: ActorId) => (agent ? [{ id: "tanya", name: `tanya-${agent.handle}`, createdBy, agentId: agent.id }] : []);
-
 /** Nama saluran selalu huruf kecil tanpa spasi, seperti #hari-lomba. */
 export const channelName = (text: string) => text.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export const isChannel = (p: Project, thread: string) => thread === "grup" || p.channels.some((c) => c.id === thread);
+
+/** Judul thread dan tugas diambil dari baris pertama permintaannya. */
+export const titleOf = (text: string, max = 60) => {
+  const first = text.replace(/@[\w-]+\s*/g, "").trim().split("\n")[0].trim() || "Permintaan baru", cut = first.length > max ? `${first.slice(0, max - 1).replace(/\s+\S*$/, "")}…` : first;
+  return cut[0].toUpperCase() + cut.slice(1);
+};
+const openThread = (p: Project, thread: Omit<Thread, "at">): Project => ({ ...p, threads: [...p.threads, { ...thread, at: Date.now() }] });
 
 /** Status tugas mengikuti drafnya: masih "review" selama ada bagian yang menunggu persetujuan. */
 export function settleTask(p: Project, taskId: string): Project {
@@ -71,45 +77,20 @@ export function settleTask(p: Project, taskId: string): Project {
   return mapTask(p, taskId, { status: waiting ? "review" : "selesai" });
 }
 
-/** "Buat website dari proposal" menuju halaman web, bukan proposalnya: yang menentukan adalah benda yang diminta dibuat. */
-const wantedKind = (text: string): Output["type"] | undefined => {
-  const thing = text.match(/\b(?:buat|bikin|susun|rancang|desain|tulis|siap)\w*\s+(?:\S+\s+){0,3}?(slides?|presentasi|website|web|situs|landing|dokumen|proposal|laporan)\b/)?.[1];
-  return !thing ? undefined : /^(slide|presentasi)/.test(thing) ? "slides" : /^(web|situs|landing)/.test(thing) ? "web" : "doc";
-};
-
-function pickOutput(p: Project, agent: Agent, text: string): string | undefined {
-  if (agent.role === "reviewer") return undefined;
-  const lower = text.toLowerCase(), wanted = wantedKind(lower);
-  if (wanted === "web" || (wanted === "slides" && p.outputs.some((o) => o.type === "slides"))) return (p.outputs.find((o) => o.type === wanted && lower.includes(o.name.toLowerCase())) ?? p.outputs.find((o) => o.type === wanted))?.id;
-  const named = p.outputs.find((o) => lower.includes(o.name.toLowerCase()));
-  if (named) return named.id;
-  const web = p.outputs.find((o) => o.type === "web");
-  if (web && /\b(website|web|situs|landing)(nya)?\b/.test(lower)) return web.id;
-  const wantsSlides = agent.role === "desainer" || (agent.role === "umum" && /\bslides?\b|presentasi/.test(lower));
-  return (p.outputs.find((o) => o.type === (wantsSlides ? "slides" : "doc")) ?? p.outputs[0])?.id;
-}
-
-function startRun(p: Project, actor: ActorId, c: { agentId: ActorId; prompt: string; thread?: string; outputId?: string; unitId?: string; taskId?: string; aboutTaskId?: string; replyTo?: string }): Project {
+function startRun(p: Project, actor: ActorId, c: { agentId: ActorId; prompt: string; thread: string; outputId?: string; unitId?: string; taskId?: string; aboutTaskId?: string }): Project {
   const agent = findAgent(p, c.agentId);
   if (!agent) throw new CommandError("Agent ini sudah tidak ada.");
-  // Project baru belum punya halaman web, jadi wadahnya dibuat saat pertama kali diminta.
-  if (!c.outputId && !c.taskId && agent.role !== "reviewer" && wantedKind(c.prompt.toLowerCase()) === "web" && !p.outputs.some((o) => o.type === "web")) {
-    if (p.outputs.length >= LIMITS.outputs) throw new CommandError("Dokumennya sudah terlalu banyak untuk menambah halaman web.");
-    p = { ...p, outputs: [...p.outputs, { id: uid(), name: "Halaman web", type: "web", units: [] }] };
-  }
   if (p.runs.filter(isActive).length >= 10) throw new CommandError("Antrean agent penuh. Tunggu sampai salah satu selesai.");
-  if (c.outputId && !p.outputs.some((o) => o.id === c.outputId)) throw new CommandError("Hasil ini sudah tidak ada.");
+  if (c.outputId && !p.outputs.some((o) => o.id === c.outputId)) throw new CommandError("Dokumen ini sudah tidak ada.");
   const existing = c.taskId ? p.tasks.find((t) => t.id === c.taskId) : undefined;
   if (c.taskId && !existing) throw new CommandError("Tugas ini sudah tidak ada.");
   if (existing && p.runs.some((r) => r.taskId === existing.id && isActive(r))) throw new CommandError("Tugas ini sedang dikerjakan.");
-  const outputId = c.outputId ?? existing?.outputId ?? pickOutput(p, agent, `${existing?.title ?? ""} ${c.prompt}`);
-  const firstLine = c.prompt.replace(/@\S+\s*/g, "").trim().split("\n")[0].slice(0, 100) || "Permintaan baru";
-  const title = firstLine[0].toUpperCase() + firstLine.slice(1);
-  const task = existing ?? { ...newTask({ title, owner: agent.id }, actor), outputId, unitId: c.unitId, status: "jalan" as const };
-  const run: Run = { id: uid(), agentId: agent.id, taskId: task.id, requestedBy: actor, thread: c.thread ?? "grup", prompt: c.prompt, outputId, unitId: c.unitId, aboutTaskId: c.aboutTaskId, replyTo: c.replyTo, ownTask: !existing, state: "antre", steps: [], reply: "", createdAt: Date.now() };
-  const listed = existing ? mapTask(p, task.id, { owner: agent.id, status: "jalan", outputId }) : addTasks(p, [task]);
-  const next = trimRuns({ ...listed, runs: [...p.runs, run] });
-  return addMessage(next, run.thread, agent.id, "", { runId: run.id, replyTo: c.replyTo });
+  const outputId = c.outputId ?? existing?.outputId;
+  const task = existing ?? { ...newTask({ title: titleOf(c.prompt, 100), owner: agent.id }, actor), outputId, unitId: c.unitId, status: "jalan" as const };
+  const run: Run = { id: uid(), agentId: agent.id, taskId: task.id, requestedBy: actor, thread: c.thread, prompt: c.prompt, outputId, unitId: c.unitId, aboutTaskId: c.aboutTaskId, ownTask: !existing, state: "antre", steps: [], reply: "", createdAt: Date.now() };
+  const listed = existing ? mapTask(p, task.id, { owner: agent.id, status: "jalan" }) : addTasks(p, [task]);
+  const next = trimRuns({ ...listed, runs: [...p.runs, run], threads: p.threads.map((t) => (t.id === c.thread ? { ...t, agentId: agent.id } : t)) });
+  return addMessage(next, run.thread, agent.id, "", { runId: run.id });
 }
 
 export function mentionedAgent(p: Project, text: string): Agent | undefined {
@@ -127,11 +108,26 @@ export function makeHandle(p: Project, name: string): string {
 /** Kode dari nama project: "Hackathon Nusantara" menjadi HACK. */
 export const makeKey = (name: string) => (name.normalize("NFKD").toUpperCase().match(/[A-Z]+/)?.[0] ?? "SYN").slice(0, 4).padEnd(2, "X");
 
-/** Project yang disimpan sebelum ada epic, sprint, dan otomasi dilengkapi saat dibuka. */
+/** Project yang disimpan sebelum ada epic, sprint, otomasi, dan thread dilengkapi saat dibuka. */
 export function upgrade(p: Project): Project {
-  if (p.key) return p.notices && p.channels ? p : { ...p, notices: p.notices ?? [], channels: p.channels ?? askChannel(p.agents[0], p.members[0].id), calls: p.calls ?? [] };
   const total = p.tasks.length;
-  return { ...p, key: makeKey(p.name), lastNo: total, sprints: [], rules: [], notices: [], channels: askChannel(p.agents[0], p.members[0].id), calls: [], tasks: p.tasks.map((t, i) => ({ ...t, no: total - i, type: "task" as const, epicId: "", sprintId: "" })) };
+  const q: Project = p.key ? p : { ...p, key: makeKey(p.name), lastNo: total, sprints: [], rules: [], tasks: p.tasks.map((t, i) => ({ ...t, no: total - i, type: "task" as const, epicId: "", sprintId: "" })) };
+  return q.threads ? q : withThreads({ ...q, notices: q.notices ?? [], channels: q.channels ?? [], calls: q.calls ?? [] });
+}
+/** Dulu agent dihubungi dari banyak tempat. Obrolan pribadi dengannya dan saluran yang dijawabnya kini menjadi thread, dan jawabannya di saluran lain menjadi pesan biasa. */
+function withThreads(p: Project): Project {
+  const hosted = new Map((p.channels as (Channel & { agentId?: ActorId })[]).filter((c) => c.agentId).map((c) => [c.id, c]));
+  const channels = p.channels.filter((c) => !hosted.has(c.id)).map(({ id, name, createdBy }) => ({ id, name, createdBy })), rooms = new Set(["grup", ...channels.map((c) => c.id)]);
+  const threads = [...new Set(p.messages.map((m) => m.thread))].filter((id) => !rooms.has(id)).map((id): Thread => {
+    const first = p.messages.find((m) => m.thread === id && !findAgent(p, m.from)) ?? p.messages.find((m) => m.thread === id)!;
+    return { id, title: titleOf(first.text), createdBy: first.from, at: first.at, agentId: hosted.get(id)?.agentId ?? p.agents[0].id };
+  });
+  const talks = new Set(threads.map((t) => t.id)), replies = new Map(p.runs.map((r) => [r.id, r.reply]));
+  return {
+    ...p, channels, threads, calls: p.calls.filter((c) => rooms.has(c.thread)),
+    messages: p.messages.map((m) => (talks.has(m.thread) ? { ...m, replyTo: undefined } : m.runId ? { ...m, text: m.text || replies.get(m.runId) || "Selesai.", runId: undefined } : m)),
+    notices: p.notices.map((n) => (n.thread && talks.has(n.thread) ? { ...n, view: "agent", root: undefined } : n)),
+  };
 }
 
 function matches(rule: Rule, before: Task | undefined, now: Task): boolean {
@@ -141,6 +137,8 @@ function matches(rule: Rule, before: Task | undefined, now: Task): boolean {
   return !!now.blocked && !before?.blocked;
 }
 
+/** Semua yang diminta otomasi berkumpul di satu thread. */
+const AUTO = "otomatis";
 /** Menjalankan otomasi untuk tugas yang baru saja diubah orang. Akibatnya tidak memicu otomasi lain, jadi aturan tidak bisa berputar. */
 function automate(before: Project, after: Project, actor: ActorId, taskId: string): Project {
   const old = before.tasks.find((t) => t.id === taskId);
@@ -150,7 +148,10 @@ function automate(before: Project, after: Project, actor: ActorId, taskId: strin
     if (!task || !rule.enabled || !matches(rule, old, task)) continue;
     const { then } = rule;
     try {
-      if (then.do === "periksa") p = startRun(p, actor, { agentId: then.agentId, prompt: `Periksa ${codeOf(p, task)}: ${task.title}`, aboutTaskId: task.id });
+      if (then.do === "periksa") {
+        const ready = p.threads.some((t) => t.id === AUTO) ? p : openThread(p, { id: AUTO, title: "Pemeriksaan otomatis", createdBy: p.agents[0].id, agentId: then.agentId });
+        p = startRun(ready, actor, { agentId: then.agentId, prompt: `Periksa ${codeOf(p, task)}: ${task.title}`, thread: AUTO, aboutTaskId: task.id });
+      }
       else if (then.do === "tugaskan") { if (!p.members.some((m) => m.id === then.owner) && !findAgent(p, then.owner)) continue; p = mapTask(p, task.id, { owner: then.owner }); }
       else if (then.do === "prioritas") p = mapTask(p, task.id, { priority: then.priority });
       else if (then.do === "komentar") p = mapTask(p, task.id, { comments: [...task.comments, { id: uid(), from: p.agents[0].id, text: then.text, at: Date.now() }] });
@@ -162,12 +163,13 @@ function automate(before: Project, after: Project, actor: ActorId, taskId: strin
 }
 
 export function apply(p: Project, actor: ActorId, c: Command): Project {
-  const next = change(p, actor, c);
+  const next = act(p, actor, c);
   const taskId = c.type === "task.add" ? next.tasks[0].id : c.type === "task.update" ? c.taskId : "";
   return notify(p, taskId ? automate(p, next, actor, taskId) : next, actor, c);
 }
 
-function change(p: Project, actor: ActorId, c: Command): Project {
+/** Satu perintah tanpa otomasi dan pemberitahuannya. */
+export function act(p: Project, actor: ActorId, c: Command): Project {
   const me = p.members.find((m) => m.id === actor);
   if (!me) throw new CommandError("Kamu bukan anggota project ini.");
   const leaderOnly = () => { if (me.role !== "Ketua") throw new CommandError("Hanya Ketua yang bisa melakukan ini."); };
@@ -195,15 +197,31 @@ function change(p: Project, actor: ActorId, c: Command): Project {
 
   switch (c.type) {
     case "message.send": {
-      const channel = isChannel(p, c.thread);
-      if (!channel && !p.members.some((m) => m.id === c.thread)) throw new CommandError("Obrolan ini sudah tidak ada.");
-      const root = c.replyTo ? p.messages.find((m) => m.id === c.replyTo && m.thread === c.thread && !m.replyTo) : undefined;
-      if (c.replyTo && !root) throw new CommandError("Pesan yang kamu balas sudah tidak ada.");
-      const next = addMessage(p, c.thread, actor, c.text, { replyTo: c.replyTo });
-      // Membalas pesan agent berarti bicara dengannya, jadi namanya tidak perlu disebut.
-      const host = findAgent(p, p.channels.find((x) => x.id === c.thread)?.agentId ?? "");
-      const agent = mentionedAgent(p, c.text) ?? host ?? (channel ? root && findAgent(p, root.from) : p.agents[0]);
-      return agent ? startRun(next, actor, { agentId: agent.id, prompt: c.text, thread: c.thread, replyTo: c.replyTo }) : next;
+      if (!isChannel(p, c.thread)) throw new CommandError("Saluran ini sudah tidak ada.");
+      if (c.replyTo && !p.messages.some((m) => m.id === c.replyTo && m.thread === c.thread && !m.replyTo)) throw new CommandError("Pesan yang kamu balas sudah tidak ada.");
+      const agent = mentionedAgent(p, c.text);
+      if (!agent) return addMessage(p, c.thread, actor, c.text, { replyTo: c.replyTo });
+      // Menyebut agent di saluran memulai thread, jadi semua pekerjaan agent ada di satu tempat.
+      const thread = uid(), next = addMessage(p, c.thread, actor, c.text, { replyTo: c.replyTo, opens: thread });
+      return startRun(addMessage(openThread(next, { id: thread, title: titleOf(c.text), createdBy: actor, agentId: agent.id, from: c.thread }), thread, actor, c.text), actor, { agentId: agent.id, prompt: c.text, thread });
+    }
+    case "thread.send": {
+      const thread = p.threads.find((t) => t.id === c.thread), named = mentionedAgent(p, c.text);
+      if (!thread && (!c.fresh || isChannel(p, c.thread))) throw new CommandError("Thread ini sudah dihapus.");
+      const agentId = (named ?? findAgent(p, c.agentId ?? thread?.agentId ?? "") ?? p.agents[0]).id;
+      const next = addMessage(thread ? p : openThread(p, { id: c.thread, title: titleOf(c.text), createdBy: actor, agentId }), c.thread, actor, c.text);
+      // Pesan yang diawali nama anggota ditujukan ke orangnya, jadi agent tidak menyela.
+      const first = c.text.match(/^@([\p{L}\d]+)/u)?.[1].toLowerCase();
+      if (!named && thread && first && p.members.some((m) => m.name.split(" ")[0].toLowerCase() === first)) return next;
+      return startRun(next, actor, { agentId, prompt: c.text, thread: c.thread, outputId: c.outputId, unitId: c.unitId, taskId: c.taskId });
+    }
+    case "thread.update": case "thread.delete": {
+      const thread = p.threads.find((t) => t.id === c.threadId);
+      if (!thread) throw new CommandError("Thread ini sudah dihapus.");
+      if (thread.createdBy !== actor) leaderOnly();
+      if (c.type === "thread.update") return { ...p, threads: p.threads.map((t) => (t === thread ? { ...t, title: c.title } : t)) };
+      if (p.runs.some((r) => r.thread === thread.id && isActive(r))) throw new CommandError("Agent masih bekerja di thread ini. Batalkan dulu.");
+      return log({ ...p, threads: p.threads.filter((t) => t !== thread), messages: p.messages.filter((m) => m.thread !== thread.id).map((m) => (m.opens === thread.id ? { ...m, opens: undefined } : m)) }, actor, `menghapus thread "${thread.title}"`);
     }
     case "message.delete": {
       const message = p.messages.find((m) => m.id === c.messageId);
@@ -217,11 +235,9 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       if (current && current.createdBy !== actor) leaderOnly();
       if (name.length < 2) throw new CommandError("Nama saluran minimal 2 huruf atau angka.");
       if (name === "umum" || p.channels.some((x) => x.name === name && x !== current)) throw new CommandError(`Saluran #${name} sudah ada.`);
-      if (c.agentId && !findAgent(p, c.agentId)) throw new CommandError("Agent ini sudah tidak ada.");
-      const agentId = c.agentId;
-      if (current) return { ...p, channels: p.channels.map((x) => (x === current ? { ...x, name, agentId } : x)) };
+      if (current) return { ...p, channels: p.channels.map((x) => (x === current ? { ...x, name } : x)) };
       room(p.channels, LIMITS.channels);
-      return log({ ...p, channels: [...p.channels, { id: uid(), name, createdBy: actor, agentId }] }, actor, `membuat saluran #${name}`);
+      return log({ ...p, channels: [...p.channels, { id: uid(), name, createdBy: actor }] }, actor, `membuat saluran #${name}`);
     }
     case "channel.delete": {
       const channel = p.channels.find((x) => x.id === c.channelId);
@@ -245,12 +261,19 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       if (!people.length) next = addMessage(next, c.thread, actor, `Call selesai, ${Math.max(1, Math.round((Date.now() - call.startedAt) / 60_000))} menit`, { event: true });
       return c.note ? addMessage(next, c.thread, actor, `Catatan call:\n${c.note}`) : next;
     }
-    case "run.start": {
-      const agent = findAgent(p, c.agentId);
-      const thread = c.thread ?? "grup";
-      if (!isChannel(p, thread) && !p.members.some((m) => m.id === thread)) throw new CommandError("Obrolan ini sudah tidak ada.");
-      const next = c.taskId || !agent ? p : addMessage(p, thread, actor, `@${agent.handle} ${c.prompt}`);
-      return startRun(next, actor, { ...c, thread });
+    case "run.confirm": {
+      const run = p.runs.find((r) => r.id === c.runId);
+      if (!run?.asks?.length) throw new CommandError("Ini sudah diputuskan.");
+      if (run.requestedBy !== actor) leaderOnly();
+      const did = [...(run.did ?? [])];
+      let next = p, refused: unknown;
+      for (const { text, command } of run.asks) {
+        // Dijalankan dengan hak orang yang menekan tombolnya.
+        try { if (!c.ok) throw new CommandError("Tidak jadi"); next = act(next, actor, command); did.push({ text }); }
+        catch (error) { if (!(error instanceof CommandError)) throw error; if (c.ok) refused = error; did.push({ text, failed: true }); }
+      }
+      if (refused && next === p) throw refused;
+      return { ...next, runs: next.runs.map((r) => (r.id === run.id ? { ...r, asks: undefined, did } : r)) };
     }
     case "run.cancel": {
       const run = p.runs.find((r) => r.id === c.runId);
@@ -263,6 +286,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       leaderOnly();
       const { draft } = getUnit(c.outputId, c.unitId);
       if (!draft) throw new CommandError("Draf ini sudah direview.");
+      if (c.draftId && c.draftId !== draftKey(draft)) throw new CommandError(`Draf ${draft.content.heading} sudah diganti dengan yang lebih baru. Periksa dulu isinya.`);
       const approve = c.type === "draft.approve";
       const next = mapUnit(p, c.outputId, c.unitId, (u) => approve
         ? { ...u, official: draft.content, draft: null, history: (u.official ? [...u.history, u.official] : u.history).slice(-(p.outputs.find((o) => o.id === c.outputId)?.type === "web" ? 3 : LIMITS.history)) }
@@ -278,6 +302,15 @@ function change(p: Project, actor: ActorId, c: Command): Project {
     case "output.add":
       room(p.outputs, LIMITS.outputs);
       return log({ ...p, outputs: [...p.outputs, { id: uid(), name: c.name, type: c.kind, units: [] }] }, actor, `membuat ${c.name}`);
+    case "output.update": case "output.delete": {
+      const output = p.outputs.find((o) => o.id === c.outputId);
+      if (!output) throw new CommandError("Dokumen ini sudah tidak ada.");
+      if (c.type === "output.update") return log(mapOutput(p, output.id, (o) => ({ ...o, name: c.name })), actor, `mengganti nama ${output.name} menjadi ${c.name}`);
+      leaderOnly();
+      const waiting = new Set(output.units.flatMap((u) => u.draft?.taskId ?? []));
+      const next: Project = { ...p, outputs: p.outputs.filter((o) => o !== output), tasks: p.tasks.map((t) => (t.outputId === output.id ? { ...t, outputId: undefined, unitId: undefined } : t)) };
+      return log([...waiting].reduce(settleTask, next), actor, `menghapus dokumen ${output.name}`);
+    }
     case "task.add":
       room(p.tasks, LIMITS.tasks); knownActor(c.task.owner);
       { const task = { ...newTask(c.task, actor), ...(c.task.status === "selesai" && { doneAt: Date.now() }) }; checkPlace(task); checkWaits(task); checkSpan(task); return log(addTasks(p, [task]), actor, task.type === "epic" ? `membuat kelompok "${task.title}"` : `memberi tugas "${task.title}" ke ${nameOf(p, task.owner)}`); }
@@ -351,7 +384,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       return log({ ...p, context: [...p.context, { id: uid(), name: c.name, text: c.text, addedBy: actor }] }, actor, `menambahkan catatan ${c.name}`);
     case "context.update": {
       if (!p.context.some((x) => x.id === c.contextId)) throw new CommandError("Catatan ini sudah tidak ada.");
-      return log({ ...p, context: p.context.map((x) => (x.id === c.contextId ? { ...x, name: c.name, text: c.text } : x)) }, actor, `mengubah catatan ${c.name}`);
+      return log({ ...p, context: p.context.map((x) => (x.id === c.contextId ? { ...x, name: c.name, text: c.text, previous: { name: x.name, text: x.text } } : x)) }, actor, `mengubah catatan ${c.name}`);
     }
     case "project.update":
       leaderOnly();
