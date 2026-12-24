@@ -1,8 +1,8 @@
 import { type AgentRole, createSample, currentContent } from "@/shared";
-import { FileText } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { FileText, Globe, Mic, MonitorUp, PhoneOff, Video } from "lucide-react";
+import type { ReactNode } from "react";
 import { Slide } from "../OutputView";
-import { Cursor, people } from "./Cursor";
+import { people } from "./people";
 import { Face } from "./Face";
 
 const sample = createSample();
@@ -26,12 +26,26 @@ const SharedContext = () => (
   </div>
 );
 
-function Together() {
-  const [at, setAt] = useState(0);
-  const places = [[[12, 18], [58, 34], [34, 66]], [[52, 12], [20, 56], [66, 62]], [[26, 44], [64, 14], [12, 74]]];
-  useEffect(() => { if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setAt((a) => (a + 1) % 3), 2200); return () => clearInterval(t); }, []);
-  return <div aria-hidden className="relative size-full rounded-t-xl slab bg-card p-6"><div className="space-y-4">{[45, 100, 92, 100, 78, 96, 60].map((w, i) => <div key={i} className="h-2.5 rounded-full bg-muted" style={{ width: `${w}%` }} />)}</div>{[people.rina, people.budi, people.sari].map((p, i) => <Cursor key={p.name} {...p} x={places[at][i][0]} y={places[at][i][1]} />)}</div>;
-}
+/** Satu orang di dalam room. Yang sedang bicara diberi garis hijau. */
+const Seat = ({ name, color, talking }: { name: string; color: string; talking?: boolean }) => <div className={`relative grid min-h-0 flex-1 place-items-center rounded-2xl bg-card ${talking ? "ring-3 ring-[#149a62]" : ""}`}><span className="grid size-10 place-items-center rounded-full text-lg font-medium text-white md:size-14 md:text-2xl" style={{ background: color }}>{name[0]}</span></div>;
+
+const VoiceRoom = () => (
+  <div aria-hidden className="flex size-full max-w-lg flex-col gap-3 md:gap-4">
+    <div className="flex min-h-0 flex-1 items-center gap-3 md:gap-4">
+      <div className="min-w-0 flex-[3] overflow-hidden rounded-2xl slab"><Slide content={currentContent(sample.outputs[1].units[2])} /></div>
+      <div className="flex h-full max-h-60 flex-1 flex-col gap-2.5 md:gap-3"><Seat {...people.rina} talking /><Seat {...people.budi} /><Seat {...people.sari} /></div>
+    </div>
+    <div className="flex justify-center gap-2.5">{[Mic, Video, MonitorUp].map((Icon, i) => <span key={i} className="grid size-10 place-items-center rounded-full bg-[#1f3df0] text-white md:size-12"><Icon className="size-5" /></span>)}<span className="grid size-10 place-items-center rounded-full bg-[#c22b22] text-white md:size-12"><PhoneOff className="size-5" /></span></div>
+  </div>
+);
+
+const WebSearch = () => (
+  <div aria-hidden className="t-small w-full max-w-md space-y-4">
+    <p className="ml-auto w-fit rounded-[1.5rem] bg-[#1f3df0] px-5 py-2.5 text-base text-white">izin keramaian diurus ke mana?</p>
+    <div className="flex items-end gap-2"><Face role="umum" happy className="-ml-3 size-20 md:size-24" />
+      <div className="min-w-0 flex-1 rounded-2xl slab bg-card p-4 md:p-5"><p className="text-base">Ke kantor polisi sesuai skala acaranya</p><p className="mt-3 flex w-fit items-center gap-1.5 rounded-full bg-accent px-3 py-1 font-medium text-ai-ink"><Globe className="size-3.5" />polri.go.id</p></div></div>
+  </div>
+);
 
 const MiniBoard = () => (
   <div aria-hidden className="grid size-full grid-cols-3 gap-2.5 md:gap-4">
@@ -62,11 +76,12 @@ export function Features() {
   return (
     <ul className="space-y-20 md:space-y-28">
       <Feature charm="obrolan" tint="tint-blue" title="Jelaskan sekali, semua agent paham" text="Brief dan keputusan tim tersimpan di satu tempat yang dibaca setiap agent"><SharedContext /></Feature>
-      <Feature flip cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Angka dan ceritanya sama, karena sumbernya sama"><Outputs /></Feature>
-      <Feature cut charm="papan" tint="tint-violet" title="Pantau orang dan AI di satu papan" text="Kamu tahu siapa mengerjakan apa, termasuk agent"><MiniBoard /></Feature>
-      <Feature flip cut charm="pensil" tint="tint-amber" title="Satu dokumen untuk semua orang" text="Tiap perubahan tercatat, lengkap dengan siapa yang mengubahnya"><Together /></Feature>
+      <Feature flip charm="cari" tint="tint-amber" title="Cari info tanpa pindah tab" text="Agent mencari di internet dan menyertakan link sumbernya, jadi gampang dicek"><WebSearch /></Feature>
+      <Feature cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Angka dan ceritanya sama, dan hasilnya bisa diunduh jadi PDF"><Outputs /></Feature>
+      <Feature flip cut charm="papan" tint="tint-violet" title="Pantau orang dan AI di satu papan" text="Kamu tahu siapa mengerjakan apa, termasuk agent"><MiniBoard /></Feature>
+      <Feature charm="suara" tint="tint-green" title="Masuk room, langsung ngobrol" text="Bicara, nyalakan kamera, atau bagikan layar. Kalau perlu berdua saja, ada pesan pribadi"><VoiceRoom /></Feature>
       <li><div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-10"><div><Charm name="jadwal" /><h2 data-rise className="t-row mt-3 max-w-xl">Lihat jadwal bentrok sebelum terlambat</h2></div><p data-rise className="t-body max-w-xs">Tugas yang waktunya bertabrakan langsung ditandai di jadwal</p></div>
-        <div data-rise className="tint tint-green min-w-0 rounded-[2rem] px-2 pt-1 pb-8 md:px-10 md:pt-2 md:pb-12"><Schedule /></div></li>
+        <div data-rise className="tint tint-amber min-w-0 rounded-[2rem] px-2 pt-1 pb-8 md:px-10 md:pt-2 md:pb-12"><Schedule /></div></li>
     </ul>
   );
 }

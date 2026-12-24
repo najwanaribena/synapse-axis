@@ -1,6 +1,6 @@
 import type { PointerEvent } from "react";
 
-const items = ["pensil", "obrolan", "dokumen", "slides", "setuju", "papan", "jadwal", "kunci", "logo"];
+const items = ["suara", "obrolan", "dokumen", "slides", "setuju", "papan", "jadwal", "kunci", "cari"];
 /** Lengkung rantai: 0 di kedua ujung, 1 di tengah. */
 const sag = (x: number) => 1 - (2 * x - 1) ** 2;
 

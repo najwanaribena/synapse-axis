@@ -244,6 +244,8 @@ h1 { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webk
 @keyframes skeleton-in { from { opacity: 0; } }
 
 /* Pembukaan landing: latar, judul per baris, perangkat 3D, teks, tombol, lalu header. --d adalah jedanya. */
+/* Klik menu di header bergeser halus ke bagiannya. */
+@media (prefers-reduced-motion: no-preference) { html:has(.landing) { scroll-behavior: smooth; } }
 .landing { --soft: linear(0, 0.024, 0.081, 0.157, 0.241, 0.327, 0.41, 0.488, 0.559, 0.623, 0.679, 0.728, 0.771, 0.808, 0.839, 0.866, 0.888, 0.907, 0.923, 0.937, 0.948, 0.957, 0.965, 0.971, 0.976, 0.98, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 1); --spring: linear(0, 0.062, 0.213, 0.408, 0.61, 0.795, 0.946, 1.055, 1.124, 1.157, 1.162, 1.146, 1.118, 1.086, 1.053, 1.025, 1.002, 0.987, 0.977, 0.974, 0.974, 0.977, 0.982, 0.988, 0.993, 0.997, 1.001, 1.003, 1.004, 1.004, 1.004, 1.003, 1); }
 .line { display: inline-block; overflow: clip; padding: 0.12em 0.06em 0.24em; margin: -0.12em -0.06em -0.24em; }
 .line > span { display: inline-block; animation: line-in 0.71s var(--soft) var(--d) backwards, fade-in 0.45s var(--d) backwards; }

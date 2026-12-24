@@ -17,7 +17,7 @@ import { useLightOnly } from "@/lib/theme";
 import { useTitle } from "@/lib/useTitle";
 
 /** Sama dengan aturan di shared/src/apply.ts. */
-const rights = [["Agent", "menulis draf"], ["Anggota", "memberi tugas dan meminta bantuan"], ["Ketua", "menyetujui, menolak, atau mengembalikan versi lama"]];
+const rights = [["Agent", "mengerjakan tugas dan menulis draf"], ["Anggota", "memberi tugas dan meminta bantuan"], ["Ketua", "menyetujui, menolak, atau mengembalikan versi lama"]];
 const footer: [string, [string, string][]][] = [
   ["Synapse", [["#cara", "Cara kerja"], ["#agent", "Agent"], ["#fitur", "Fitur"], ["#kendali", "Kendali"], ["#tanya", "Tanya jawab"]]],
   ["Mulai", [["/signup", "Buat akun"], ["/login", "Masuk"]]],
