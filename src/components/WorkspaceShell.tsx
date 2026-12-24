@@ -16,6 +16,7 @@ import { ChatPage } from "./chat/ChatPage";
 import { ChatPanel } from "./chat/ChatPanel";
 import { ContextPage } from "./ContextPage";
 import { DocumentsPage } from "./DocumentsPage";
+import { ErrorCatch } from "./ErrorCatch";
 import { Finder } from "./Finder";
 import { HomePage } from "./HomePage";
 import { Notices } from "./Notices";
@@ -165,11 +166,11 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
           </header>
           {banner}
           <CallBar camera={camera} onOpenNotes={openNotes} />
-          <main ref={main} className="min-h-0 flex-1 overflow-y-auto">{output ? <OutputView key={output.id} output={output} focus={focus} onView={openView} /> : view === "agent" ? <AgentPage onView={openView} /> : view === "obrolan"
-            ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={(thread, withCamera) => { setCamera(withCamera); void base.send({ type: "call.join", thread }); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</main>
+          <main ref={main} className="min-h-0 flex-1 overflow-y-auto"><ErrorCatch key={view}>{output ? <OutputView key={output.id} output={output} focus={focus} onView={openView} /> : view === "agent" ? <AgentPage onView={openView} /> : view === "obrolan"
+            ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={(thread, withCamera) => { setCamera(withCamera); void base.send({ type: "call.join", thread }); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</ErrorCatch></main>
           {!wide && <BottomBar view={view} onView={openView} onMenu={() => setMenuOpen(true)} />}
         </div>
-        {dockChat ? panelOpen && <aside aria-label={panel === "agent" ? "Panel agent" : "Panel obrolan"} className="arrive w-[22rem] shrink-0 overflow-hidden rounded-[1.25rem] border bg-background shadow-[0_3px_0_var(--lip)]">{side}</aside> : (
+        {dockChat ? panelOpen && <aside aria-label={panel === "agent" ? "Panel agent" : "Panel obrolan"} className="arrive w-[22rem] shrink-0 overflow-hidden rounded-[1.25rem] border bg-background shadow-[0_3px_0_var(--lip)]"><ErrorCatch key={panel}>{side}</ErrorCatch></aside> : (
           <Sheet open={panelOpen} onOpenChange={(open) => { if (!open) showPanel(null); }}><SheetContent aria-describedby={undefined} showCloseButton={false} className="data-[side=right]:w-full"><SheetTitle className="sr-only">{panel === "agent" ? "Agent" : "Obrolan"}</SheetTitle>{side}</SheetContent></Sheet>
         )}
       </div>

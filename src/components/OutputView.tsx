@@ -11,6 +11,7 @@ import { ActorAvatar } from "./ActorAvatar";
 import { FormDialog } from "./FormDialog";
 import { Face } from "./landing/Face";
 import { Empty, Page } from "./Page";
+import { PdfButton, PrintSheet } from "./PrintSheet";
 import { DocBones, SlideBones } from "./Skeletons";
 import { WebView } from "./WebView";
 import { Button } from "./ui/button";
@@ -173,16 +174,17 @@ export function OutputView({ output, focus, onView }: { output: Output; focus: F
   const leader = project.members.find((m) => m.role === "Ketua")!;
   const show = (id: string) => document.getElementById(`unit-${id}`)?.scrollIntoView({ block: "start" });
   useEffect(() => { if (focus) show(focus.unitId); }, [focus]);
-  const isDoc = output.type === "doc";
+  const isDoc = output.type === "doc", printable = output.type !== "web" && output.units.length > 0;
   const approveAll = async () => { for (const u of drafts) if (!(await send({ type: "draft.approve", outputId: output.id, unitId: u.id, draftId: draftKey(u.draft!) }))) return; toast.success(`${drafts.length} draf disetujui`); };
   return (
-    <Page title={output.name} actions={<div className="flex gap-2">{me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>}<OutputMenu output={output} onGone={() => onView("dokumen")} /></div>} wide={!isDoc} properties={[
+    <Page title={output.name} actions={<div className="flex gap-2">{me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>}{printable && <PdfButton />}<OutputMenu output={output} onGone={() => onView("dokumen")} /></div>} wide={!isDoc} properties={[
       ["Status", output.units.length === 0 ? "Belum ada isi" : drafts.length
         ? <><span className="font-medium text-ai-ink">{drafts.length} draf perlu diperiksa</span>{isDoc && <Button variant="link" size="sm" onClick={() => show(drafts[0].id)}>Lihat draf</Button>}</>
         : "Semua disetujui"],
       ["Penyetuju", <><ActorAvatar project={project} id={leader.id} /> {leader.name}</>],
       ["Bahan", project.context.length ? project.context.map((c) => c.name).join(", ") : "Belum ada catatan tim"],
     ]}>
+      {printable && <PrintSheet output={output} />}
       {output.units.length === 0 ? <EmptyOutput output={output} /> : output.type === "web" ? <WebView output={output} /> : isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
     </Page>
   );

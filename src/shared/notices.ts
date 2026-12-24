@@ -4,8 +4,8 @@ import type { ActorId, Notice, Project } from "./types";
 
 const LIMIT = 150;
 
-/** Membandingkan project sebelum dan sesudah perubahan, lalu memberi tahu orang yang berkepentingan. Pelakunya sendiri tidak diberi tahu. */
-export function notify(before: Project, after: Project, actor: ActorId, command?: Command): Project {
+/** Membandingkan project sebelum dan sesudah perubahan, lalu memberi tahu orang yang berkepentingan. Pelakunya sendiri tidak diberi tahu, begitu juga `asker` untuk tugas yang baru saja ia minta dari agent. */
+export function notify(before: Project, after: Project, actor: ActorId, command?: Command, asker?: ActorId): Project {
   const found = new Map<string, Notice>();
   const people = new Set(after.members.map((m) => m.id)), leader = after.members.find((m) => m.role === "Ketua")?.id ?? "";
   const tell = (to: (ActorId | undefined)[], from: ActorId, text: string, link: Pick<Notice, "kind" | "taskId" | "view" | "thread" | "root">) => {
@@ -15,13 +15,13 @@ export function notify(before: Project, after: Project, actor: ActorId, command?
   for (const t of after.tasks) {
     const was = old.get(t.id);
     if (was === t || t.type === "epic") continue;
-    if (t.owner !== was?.owner) tell([t.owner], actor, `memberimu tugas "${t.title}"`, { kind: "tugas", taskId: t.id });
+    if (t.owner !== was?.owner && t.owner !== asker) tell([t.owner], actor, `memberimu tugas "${t.title}"`, { kind: "tugas", taskId: t.id });
     if (t.blocked && !was?.blocked) tell([leader], actor, `menandai "${t.title}" tertahan`, { kind: "tugas", taskId: t.id });
     if (was) for (const c of t.comments.filter((c) => !was.comments.some((x) => x.id === c.id))) tell([t.owner, t.requestedBy], c.from, `mengomentari "${t.title}"`, { kind: "komentar", taskId: t.id });
   }
-  for (const o of after.outputs) for (const u of o.units) {
-    const was = before.outputs.find((x) => x.id === o.id)?.units.find((x) => x.id === u.id);
-    if (u.draft && u.draft !== was?.draft) tell([leader, u.draft.requestedBy], u.draft.agentId, `mengirim draf "${u.draft.content.heading}"`, { kind: "draf", taskId: u.draft.taskId, view: o.id });
+  for (const o of after.outputs) {
+    const units = before.outputs.find((x) => x.id === o.id)?.units, drafts = o.units.flatMap(({ id, draft }) => (draft && draft !== units?.find((x) => x.id === id)?.draft ? [draft] : [])), [first] = drafts;
+    if (first) tell([leader, first.requestedBy], first.agentId, drafts.length > 1 ? `mengirim ${drafts.length} bagian draf di ${o.name}` : `mengirim draf "${first.content.heading}"`, { kind: "draf", taskId: first.taskId, view: o.id });
   }
   if (command?.type === "draft.approve" || command?.type === "draft.reject") {
     const draft = before.outputs.find((o) => o.id === command.outputId)?.units.find((u) => u.id === command.unitId)?.draft;

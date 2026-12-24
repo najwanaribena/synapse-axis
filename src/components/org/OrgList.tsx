@@ -1,6 +1,7 @@
 import { type Home, roleIn } from "@/shared";
 import { Emblem } from "../Emblem";
 import { ArrowRight, Pin, Plus } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Link, useLocation } from "wouter";
 import type { User } from "@/lib/api";
@@ -24,6 +25,8 @@ export function OrgList({ user, home: { orgs, projects: all, invitations } }: { 
     <FormDialog trigger={trigger} title="Organisasi baru" description="Tempat untuk project dan orang yang sama, misalnya satu himpunan atau satu kantor." submitLabel="Buat organisasi" fields={identityFields("organisasi", { name: "", about: "", icon: "" })}
       onSubmit={async (v) => { const made = await change<{ id: string }>("/orgs", { body: { name: v.name, about: v.about, icon: v.icon } }); if (!made) return false; await savePicture("orgs", made.id, "picture", v.picture); toast.success("Organisasi dibuat"); navigate(`/app/${made.id}`); return true; }} />
   );
+  const [opening, setOpening] = useState(false);
+  const openSample = async () => { setOpening(true); const made = await change<{ id: string }>("/samples", { body: {} }); if (made) navigate(`/p/${made.id}`); else setOpening(false); };
   const now = today();
   const answer = async (id: string, accept: boolean, name: string) => { if (await change(`/invites/${id}`, { body: { accept } })) accept ? toast.success(`Kamu bergabung ke ${name}`) : toast("Undangan ditolak"); };
   return (
@@ -31,7 +34,7 @@ export function OrgList({ user, home: { orgs, projects: all, invitations } }: { 
       {invitations.map(({ id, by, org }) => <div key={id} className="tile mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 p-4"><span aria-hidden className="hue-hijau hue-fill grid size-12 shrink-0 place-items-center rounded-2xl text-2xl"><Emblem fill of={org} /></span><p className="min-w-48 flex-1"><span className="font-medium">{by} mengundangmu ke {org.name}</span><span className="block text-sm text-muted-foreground">{[org.about, `${org.people} orang di dalamnya`].filter(Boolean).join(" · ")}</span></p><div className="flex gap-2"><Button variant="outline" onClick={() => void answer(id, false, org.name)}>Tolak</Button><Button onClick={() => void answer(id, true, org.name)}>Gabung</Button></div></div>)}
       <section aria-labelledby="org-list">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 id="org-list" className="text-3xl">Organisasimu</h1>{orgs.length > 0 && create(<Button variant="outline"><Plus /> Organisasi baru</Button>)}</div>
-        {!orgs.length && <div className="rounded-2xl border border-dashed p-8 text-center"><h2 className="text-lg font-semibold">Belum ada organisasi</h2><p className="mt-1 text-muted-foreground">Buat satu untuk timmu, lalu undang orangnya. Kalau sudah diundang orang lain, undangannya muncul di sini.</p><div className="mt-4">{create(<Button><Plus /> Buat organisasi</Button>)}</div></div>}
+        {!orgs.length && <div className="rounded-2xl border border-dashed p-8 text-center"><h2 className="text-lg font-semibold">Belum ada organisasi</h2><p className="mt-1 text-muted-foreground">Buat satu untuk timmu, lalu undang orangnya. Kalau sudah diundang orang lain, undangannya muncul di sini.</p><div className="mt-4 flex flex-wrap justify-center gap-2">{create(<Button><Plus /> Buat organisasi</Button>)}<Button variant="outline" busy={opening} onClick={() => void openSample()}>Coba dengan contoh</Button></div><p className="mt-3 text-sm text-muted-foreground">Contohnya berisi satu project yang sudah jalan, jadi kamu bisa langsung melihat-lihat.</p></div>}
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {sorted.map((o) => { const inside = projects.filter((p) => p.orgId === o.id), pinned = pins.includes(o.id); return (
             <li key={o.id} className="tile tile-open relative flex min-w-0 flex-col overflow-hidden">

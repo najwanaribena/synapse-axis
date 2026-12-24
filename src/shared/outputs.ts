@@ -11,6 +11,8 @@ export function serializeOutput(o: Output): string {
   return o.units.map((u) => { const c = currentContent(u); return `## ${c.heading} {#${u.id}}\n\n${c.body}`; }).join("\n\n") + "\n";
 }
 
+/** Dokumen kosong bawaan project baru. Begitu diisi agent, namanya mengikuti isinya. */
+export const isUnnamed = (o: Output) => !o.units.length && (o.name === "Dokumen" || o.name === "Slides");
 const slideSchema = z.array(z.object({ id: z.string().optional(), layout: z.enum(layouts).catch("poin"), heading: z.string().trim().min(1).max(200), body: z.string().max(3000).default("") })).max(40);
 
 const MAX_WEB = 120_000;

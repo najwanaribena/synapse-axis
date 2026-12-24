@@ -49,7 +49,7 @@ function Start({ recent }: { recent?: boolean }) {
 
 function Messages({ thread }: { thread: Thread }) {
   const { project } = useWorkspace(), { actions, dialogs } = useMessageActions(`"${thread.title}"`);
-  const list = useRef<HTMLOListElement>(null), stick = useRef(true);
+  const list = useRef<HTMLDivElement>(null), stick = useRef(true);
   const messages = project.messages.filter((m) => m.thread === thread.id), run = project.runs.findLast((r) => r.thread === thread.id);
   useMarkRead(thread.id);
   // Mengikuti jawaban yang sedang ditulis, kecuali pembacanya sedang menggulir ke atas.
@@ -57,9 +57,9 @@ function Messages({ thread }: { thread: Thread }) {
   useEffect(() => { if (stick.current) list.current?.scrollTo({ top: list.current.scrollHeight }); }, [thread.id, messages.length, run?.steps.length, run?.state, run?.reply.length]);
   return (
     <>
-      <ol ref={list} aria-live="polite" aria-label={`Isi thread ${thread.title}`} onScroll={(e) => { const { scrollHeight, scrollTop, clientHeight } = e.currentTarget; stick.current = scrollHeight - scrollTop - clientHeight < 80; }} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        <div role="presentation" className="mx-auto max-w-3xl space-y-5">{messages.map((m) => <MessageItem key={m.id} message={m} right={project.members.some((x) => x.id === m.from)} {...actions} />)}</div>
-      </ol>
+      <div ref={list} onScroll={(e) => { const { scrollHeight, scrollTop, clientHeight } = e.currentTarget; stick.current = scrollHeight - scrollTop - clientHeight < 80; }} className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <ol aria-live="polite" aria-label={`Isi thread ${thread.title}`} className="mx-auto max-w-3xl space-y-5">{messages.map((m) => <MessageItem key={m.id} message={m} right={project.members.some((x) => x.id === m.from)} {...actions} />)}</ol>
+      </div>
       <div className="mx-auto w-full max-w-3xl shrink-0 px-3 pt-1 pb-3 sm:px-4"><AgentComposer /></div>
       {dialogs}
     </>

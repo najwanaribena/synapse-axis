@@ -1,12 +1,12 @@
 import { perform } from "./actions";
 import { isScratch, log, mapOutput, mapTask, nameOf, releaseTask, removeTask, settleTask, uid } from "./apply";
 import { notify } from "./notices";
-import type { ChangedUnit } from "./outputs";
+import { type ChangedUnit, isUnnamed } from "./outputs";
 import type { Output, Project, Result, Run } from "./types";
 
 export interface RunResult {
   /** Bagian yang ditulis agent, di dokumen mana pun. */ changes: (ChangedUnit & { outputId: string })[];
-  /** Dokumen yang baru dibuatnya. */ created?: Pick<Output, "id" | "name" | "type">[];
+  /** Dokumen yang baru dibuatnya. Kalau `id` milik dokumen kosong bawaan, dokumen itu yang diisi dan diberi nama. */ created?: Pick<Output, "id" | "name" | "type">[];
   /** Perintah untuk project, dibaca oleh `perform`. */ actions?: unknown[];
   reply: string; /** Bahan yang disebut agent sebagai dasar jawabannya. */ sources?: string[];
 }
@@ -25,7 +25,8 @@ export const addStep = (p: Project, id: string, step: string): Project => {
 function addDrafts(p: Project, run: Run, result: RunResult): { next: Project; did: Result[]; replacedTasks: Set<string> } {
   const did: Result[] = [], replacedTasks = new Set<string>(), sources = result.sources ?? [];
   const created = (result.created ?? []).filter((o) => result.changes.some((c) => c.outputId === o.id));
-  let next: Project = { ...p, outputs: [...p.outputs, ...created.map((o) => ({ ...o, units: [] }))] };
+  const named = p.outputs.map((o) => (isUnnamed(o) ? { ...o, name: created.find((c) => c.id === o.id)?.name ?? o.name } : o));
+  let next: Project = { ...p, outputs: [...named, ...created.filter((c) => !p.outputs.some((o) => o.id === c.id)).map((o) => ({ ...o, units: [] }))] };
   for (const { id: outputId, name } of next.outputs) {
     const changes = result.changes.filter((c) => c.outputId === outputId);
     if (!changes.length) continue;
@@ -64,7 +65,7 @@ export function finishRun(p: Project, id: string, result: RunResult): Project {
   for (const taskId of replacedTasks) next = settleTask(next, taskId);
   // Tugas sementara hanya ditinggal di papan kalau ada draf yang perlu diperiksa.
   next = isScratch(next, run) && !result.changes.length ? removeTask(next, run.taskId) : settleTask(next, run.taskId);
-  return notify(p, next, run.agentId);
+  return notify(p, next, run.agentId, undefined, run.requestedBy);
 }
 
 export function failRun(p: Project, id: string, reason: string): Project {

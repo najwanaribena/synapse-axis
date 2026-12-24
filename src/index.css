@@ -91,6 +91,8 @@
     --radius: 8px;
 }
 
+/* Hanya di layar, supaya hasil cetak selalu terang. */
+@media screen {
 .dark {
     color-scheme: dark;
     --tag-gray: #2f3037;
@@ -127,6 +129,7 @@
     --sidebar-accent: #34353c;
     --sidebar-accent-foreground: #ededef;
 }
+}
 
 @layer base {
   * {
@@ -158,6 +161,10 @@
 .prose a { color: var(--ai-ink); text-decoration: underline; }
 .prose code { font-size: 0.9em; background: var(--muted); padding: 0.1em 0.3em; border-radius: 4px; }
 .prose { overflow-wrap: anywhere; }
+.prose pre { white-space: pre-wrap; }
+.prose blockquote { border-left: 3px solid var(--border); padding-left: 1em; }
+.prose .contains-task-list { list-style: none; padding-left: 0; }
+.prose .contains-task-list input { margin-right: 0.5em; }
 
 /* Slide memakai satuan cqw, jadi thumbnail dan slide besar memakai markup yang sama. */
 .slide { container-type: inline-size; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; color: #0e0e10; }
@@ -176,6 +183,24 @@
 .slide-angka h3 { font-size: 3.2cqw; }
 .slide-angka .body > p:first-child { font-size: 15cqw; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
 .slide-angka .body > p + p { margin-top: 2cqw; }
+
+/* Isi dokumen untuk dicetak atau disimpan sebagai PDF (PrintSheet.tsx). Halaman lainnya disembunyikan. */
+.print-sheet { display: none; }
+@media print {
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  body:has(> .print-sheet) { background: #fff !important; }
+  .print-sheet { display: block; color: #0e0e10; font-size: 11pt; line-height: 1.55; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-sheet h1 { font-size: 22pt; line-height: 1.2; text-wrap: balance; }
+  .print-sheet h2 { font-size: 14pt; line-height: 1.3; font-weight: 600; letter-spacing: -0.018em; margin: 1.6em 0 0.4em; }
+  .print-sheet .prose table { font-size: 10pt; }
+  .print-sheet .prose :is(th, td) { padding-right: 1em; vertical-align: top; }
+  .print-sheet .prose :is(th, td):last-child { padding-right: 0; }
+  .print-sheet :is(h1, h2, h3, h4) { break-after: avoid; }
+  .print-sheet :is(tr, li, blockquote, pre) { break-inside: avoid; }
+  .print-sheet p { orphans: 2; widows: 2; }
+  .print-sheet .slide { position: relative; break-inside: avoid; }
+  .print-sheet .print-page + .print-page { break-before: page; }
+}
 
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 .arrive { animation: arrive 0.35s ease-out; }
@@ -372,10 +397,12 @@ h1 { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webk
   --primary: #1f3df0; --primary-foreground: #fff; --muted: #f4f6fc; --accent: #edf1fd; --secondary: #edf1fd; --border: #e3e8f4; --input: #d6ddee; --muted-foreground: #5b6072;
   --sidebar: transparent; --sidebar-foreground: #474b5c; --sidebar-accent: #e0e8ff;
 }
+@media screen {
 .app.dark {
   --stage: #212228; --lip: #1c1d22; --press-side: #1b2a8a; --press-top: #5b76ff; --press-end: #3a55f0;
   --background: #2a2b32; --card: #34363f; --popover: #363842; --primary: #8fa3ff; --primary-foreground: #14151b; --muted: #30323a; --accent: #3e414d; --secondary: #3e414d; --border: #42454f; --input: #535664; --muted-foreground: #b9bcc9;
   --sidebar: transparent; --sidebar-foreground: #c3c6d3; --sidebar-accent: #363944;
+}
 }
 /* Di mode gelap kartu dan latar hampir sama terangnya, jadi pilihan yang aktif perlu warna sendiri. */
 .app.dark { --destructive: #ffa49d; }
