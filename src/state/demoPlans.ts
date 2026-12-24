@@ -1,6 +1,7 @@
 import { type ChangedUnit, codeOf, type Content, currentContent, findAgent, nameOf, type Project, type ProposedTask, type Run, type Unit } from "@/shared";
 import { addDays, today } from "@/lib/dates";
-import { answerFromProject, answerFromText, helpText, ideasFor, isMaking, newSection, plain, reshape, reviewOf, shortText, splitWork } from "./demoAnswers";
+import { answerFromProject, answerFromText, helpText, isMaking, newSection, plain, reshape, reviewOf, shortText, splitWork } from "./demoAnswers";
+import { ideasFor } from "./ideas";
 
 /** Jawaban agent selama AI belum disambungkan. Beberapa disiapkan untuk data contoh, sisanya disusun dari isi project (`demoAnswers.ts`). */
 export type Action = "singkat" | "rinci";

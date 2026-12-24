@@ -1,3 +1,5 @@
+import type { Prefs } from "@/shared";
+
 export class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 
 export async function api<T>(path: string, options: { method?: string; body?: unknown; /** Dikirim apa adanya, untuk gambar. */ file?: Blob } = {}): Promise<T> {
@@ -10,6 +12,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   return data as T;
 }
 
+export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : "Ada yang bermasalah. Coba lagi sebentar lagi.");
+
 /** `photo` adalah alamat gambarnya, atau kosong. */
-export interface User { id: string; name: string; email: string; color: string; photo: string }
-export interface ProjectSummary { id: string; name: string; goal: string; icon: string; updated: number; members: { id: string; name: string; color: string; photo?: string }[]; tasks: number; done: number; review: number }
+export interface User { id: string; name: string; email: string; color: string; photo: string; prefs: Prefs }

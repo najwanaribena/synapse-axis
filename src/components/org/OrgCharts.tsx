@@ -16,7 +16,7 @@ export function OrgCharts({ projects }: { projects: Project[] }) {
     .map((w) => ({ ...w, value: work.filter((t) => t.status === "selesai" && t.doneAt && t.doneAt >= w.from && t.doneAt < w.to).length }));
   const [before, latest] = weeks.slice(-2).map((w) => w.value), change = latest - before;
   const lines = [...projects].filter((p) => workOf(p).length).sort((a, b) => (b.activity[0]?.at ?? 0) - (a.activity[0]?.at ?? 0)).slice(0, lineColors.length).sort((a, b) => a.name.localeCompare(b.name))
-    .map((p, i) => { const all = workOf(p); return { id: p.id, name: p.name, icon: <Emblem owner="project" of={p} />, color: lineColors[i], values: weeks.map((w) => Math.round((all.filter((t) => t.status === "selesai" && (t.doneAt ?? 0) < w.to).length / all.length) * 100)) }; });
+    .map((p, i) => { const all = workOf(p); return { id: p.id, name: p.name, icon: <Emblem of={p} />, color: lineColors[i], values: weeks.map((w) => Math.round((all.filter((t) => t.status === "selesai" && (t.doneAt ?? 0) < w.to).length / all.length) * 100)) }; });
   return (
     <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       <ChartCard title="Keadaan tugas" note={`${work.length} tugas di ${projects.length} project${stuck ? `, ${stuck} tertahan` : ""}.`} head={["Keadaan", "Tugas"]} rows={order.map((s) => [statusMeta[s].label, counts[s]])}><Round hole slices={statusSlices(work)} /></ChartCard>

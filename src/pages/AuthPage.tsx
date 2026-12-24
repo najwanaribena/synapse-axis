@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import type { ApiError } from "@/lib/api";
 import { emailError, newPasswordError, sendCode, signIn, signUp } from "@/lib/auth";
 import { useSession } from "@/lib/session";
-import { dataLive, homePath } from "@/state/projects";
 
 /** Hanya alamat di dalam aplikasi yang boleh dituju setelah masuk. */
 const safeNext = (next: string | null, fallback: string) => (next && /^\/(?![/\\])/.test(next) ? next : fallback);
@@ -17,7 +16,7 @@ export function AuthPage({ kind }: { kind: "login" | "signup" }) {
   const { user, setUser } = useSession();
   const [, navigate] = useLocation();
   const [params] = useSearchParams();
-  const signup = kind === "signup", next = safeNext(params.get("next"), signup && dataLive ? "/new" : homePath);
+  const signup = kind === "signup", next = safeNext(params.get("next"), "/app");
   const [v, setV] = useState({ name: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string | undefined>>(params.get("error") === "google" ? { form: "Masuk dengan Google tidak selesai. Coba lagi, atau pakai email." } : {});
   const [busy, setBusy] = useState(false);

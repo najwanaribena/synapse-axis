@@ -9,7 +9,6 @@ export function useLiveProject(id: string, userId: string, view: string) {
   const [project, setProject] = useState<Project | null>(null);
   const [online, setOnline] = useState<{ id: string; view: string }[]>([]);
   const [status, setStatus] = useState<Status>("memuat");
-  const [invite, setInvite] = useState("");
   const socket = useRef<WebSocket | null>(null);
   const latestView = useRef(view);
   latestView.current = view;
@@ -33,7 +32,7 @@ export function useLiveProject(id: string, userId: string, view: string) {
       };
     };
     // Cek akses dulu, karena WebSocket tidak bisa memberi tahu alasan penolakan.
-    const start = () => api<{ invite: string }>(`/projects/${id}`).then((r) => { if (!stopped) { setInvite(r.invite); connect(); } }).catch((e) => {
+    const start = () => api(`/projects/${id}`).then(() => { if (!stopped) connect(); }).catch((e) => {
       if (stopped) return;
       if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return setStatus("tidak-ada");
       setStatus("terputus");
@@ -55,5 +54,5 @@ export function useLiveProject(id: string, userId: string, view: string) {
     }
   }, [id, userId]);
 
-  return { project, online, status, invite, send };
+  return { project, online, status, send };
 }

@@ -1,13 +1,13 @@
 import { ImageUp, Trash2 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useSession } from "@/lib/session";
-import { type Owner, savePicture, type Shape, usePictures } from "@/state/pictures";
+import { savePicture } from "@/state/home";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 
 /** Ukuran hasil. Sampul 5:1, sama dengan bentuk tampilnya, jadi yang terlihat saat mengatur sama dengan hasilnya. */
 const sizes = { icon: [256, 256], cover: [1500, 300] } as const;
+type Shape = keyof typeof sizes;
 type Noun = "gambar" | "logo" | "foto";
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -83,13 +83,7 @@ export function PhotoInput({ name, start, fallback }: { name: string; start: str
   return <><input type="hidden" name={name} value={url} /><PictureField shape="icon" noun="foto" label="Foto profil" value={url} fallback={fallback} onChange={setUrl} note={url !== start ? "Tekan Simpan untuk memakainya." : url ? undefined : "Selama belum ada foto, huruf depan dan warnamu yang tampil."} /></>;
 }
 
-export const tellFull = () => toast.error("Tempat di browser ini sudah penuh", { description: "Hapus gambar lain dulu, lalu coba lagi." });
-
 /** Sampul organisasi atau project yang sudah ada. Langsung tersimpan. */
-export function OwnCover({ owner, id, label, note }: { owner: Owner; id: string; label: string; note?: string }) {
-  const { user } = useSession(), pictures = usePictures(owner, id);
-  return <PictureField shape="cover" label={label} note={note} value={pictures.cover} onChange={(url) => {
-    if (savePicture(user!, owner, id, "cover", url)) toast.success(url ? "Gambar disimpan" : "Gambar dihapus");
-    else tellFull();
-  }} />;
-}
+export const OwnCover = ({ owner, of: { id, cover }, label, note }: { owner: "orgs" | "projects"; of: { id: string; cover?: string }; label: string; note?: string }) => (
+  <PictureField shape="cover" label={label} note={note} value={cover} onChange={(url) => void savePicture(owner, id, "cover", url, cover).then((ok) => ok && toast.success(url ? "Gambar disimpan" : "Gambar dihapus"))} />
+);

@@ -59,7 +59,7 @@ function Timer() {
 const Camera = ({ stream }: { stream: MediaStream }) => <video ref={(el) => { if (el && el.srcObject !== stream) el.srcObject = stream; }} autoPlay muted playsInline aria-label="Kameramu" className="absolute inset-0 size-full -scale-x-100 object-cover" />;
 
 function Active({ call, camera, onLeave }: { call: Call; camera: boolean; onLeave: (note: string) => void }) {
-  const { project, me, mode } = useWorkspace();
+  const { project, me } = useWorkspace();
   const [open, setOpen] = useState(camera), [note, setNote] = useState("");
   const mic = useDevice("audio"), cam = useDevice("video"), speaking = useSpeaking(mic.stream);
   useEffect(() => { if (camera) void cam.toggle(); }, []);
@@ -75,7 +75,7 @@ function Active({ call, camera, onLeave }: { call: Call; camera: boolean; onLeav
       </section>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }} className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto sm:max-w-3xl">
-          <DialogHeader><DialogTitle>Call {room}</DialogTitle><DialogDescription>{mode === "demo" ? "Selama memakai data contoh, suara dan gambarmu tidak dikirim ke anggota lain." : "Kamu bisa menutup jendela ini tanpa keluar dari call."}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Call {room}</DialogTitle><DialogDescription>Suara dan gambarmu belum dikirim ke anggota lain. Yang tersambung baru kehadiran dan catatannya.</DialogDescription></DialogHeader>
           <ul aria-label="Peserta call" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {[me.id, ...call.people.filter((id) => id !== me.id)].map((id) => (
               <li key={id} className={`relative grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl bg-muted ${id === me.id && speaking ? "ring-3 ring-[#2c9a5b]" : ""}`}>

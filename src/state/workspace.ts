@@ -1,16 +1,16 @@
 import type { Command, Member, Project } from "@/shared";
 import { createContext, useContext } from "react";
 
-/** API memberi link undangan. Data contoh menambah anggota langsung, dan mengembalikan pesan kalau gagal. `suggest` berisi orang organisasi yang belum ikut. */
-export type InviteMethod = { link: string } | {
-  add: (personId: string) => string | undefined; org: string; suggest: { id: string; name: string }[];
-  /** Halaman untuk mengundang orang ke organisasi. Kosong kalau pengguna bukan Pemilik atau Admin. */ orgPeople?: string; /** Semua orang di organisasi otomatis ikut. */ open: boolean; setOpen: (open: boolean) => void };
+/** Mengajak orang ke project. Hanya orang di organisasinya yang bisa diajak, dan `suggest` berisi yang belum ikut. */
+export interface InviteMethod {
+  org: string; suggest: { id: string; name: string }[]; add: (personId: string) => Promise<boolean>;
+  /** Halaman untuk mengundang orang ke organisasi. Kosong kalau pengguna tidak boleh mengundang. */ orgPeople?: string; /** Semua orang di organisasi otomatis ikut. */ open: boolean; setOpen: (open: boolean) => Promise<boolean>;
+}
 
 export interface Workspace {
   invite: InviteMethod;
   project: Project;
   me: Member;
-  mode: "demo" | "live";
   /** Mengirim perubahan. Hasilnya false kalau ditolak; pesannya sudah ditampilkan ke pengguna. */
   send: (command: Command) => Promise<boolean>;
   online: { id: string; view: string }[];

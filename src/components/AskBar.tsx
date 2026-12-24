@@ -1,7 +1,7 @@
 import { isActive } from "@/shared";
 import { ArrowUp, X } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { ideasFor } from "@/state/demoAnswers";
+import { ideasFor } from "@/state/ideas";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { RunCard } from "./RunCard";
@@ -11,7 +11,7 @@ import { Textarea } from "./ui/textarea";
 
 /** Kotak permintaan utama. Prosesnya tampil di tempat yang sama, jadi pengguna tidak perlu mencari jawabannya. */
 export function AskBar({ outputId, large }: { outputId?: string; large?: boolean }) {
-  const { project, me, mode, send, openResult } = useWorkspace();
+  const { project, me, send, openResult } = useWorkspace();
   const output = project.outputs.find((o) => o.id === outputId);
   const suited = output && project.agents.find((a) => a.role === (output.type === "doc" ? "penulis" : "desainer"));
   const [agentId, setAgentId] = useState((suited ?? project.agents[0]).id);
@@ -28,8 +28,7 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
     if (!ok) setText(prompt);
   };
   const submit = (e?: FormEvent) => { e?.preventDefault(); void ask(text.trim()); };
-  const filled = project.outputs.some((o) => o.units.length > 0);
-  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : mode === "demo" ? project.id !== "hackathon" ? ideasFor(project) : ["Tulis bagian risiko", "Apa saja yang tertahan?", "Bagi persiapan jadi tugas"] : filled ? ["Tulis bagian risiko", ...(outputId ? ["Periksa bahasanya"] : ["Bagi persiapan jadi tugas"])] : [];
+  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : outputId ? ["Tulis bagian risiko", "Periksa bahasanya"] : ideasFor(project);
 
   return (
     <div className="w-full">
@@ -43,7 +42,7 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
       <form onSubmit={submit} className="rounded-2xl border border-input bg-popover p-2 shadow-sm focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20">
         <Textarea aria-label="Permintaan untuk AI" rows={1} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
-          placeholder={output ? `Minta perubahan ke ${output.name}` : (project.id === "hackathon" ? "Misalnya: tulis bagian risiko di proposal" : "Tanya sesuatu, atau minta dibuatkan draf")}
+          placeholder={output ? `Minta perubahan ke ${output.name}` : "Tanya sesuatu, atau minta dibuatkan draf"}
           className={`max-h-40 resize-none border-0 bg-transparent px-2 py-1.5 shadow-none focus-visible:ring-0 dark:bg-transparent ${large ? "min-h-16 text-base md:text-base" : "min-h-9"}`} />
         <div className="flex items-center justify-between gap-2">
           <Select value={agent.id} onValueChange={setAgentId}>

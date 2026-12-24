@@ -70,6 +70,8 @@ export type NoticeKind = (typeof noticeKinds)[number];
 export interface Notice { id: string; to: ActorId; from: ActorId; text: string; at: number; kind?: NoticeKind; taskId?: string; view?: string; thread?: string; root?: string }
 
 export interface Project {
+  /** Organisasinya, warna di daftar, sedang diarsipkan, dan terbuka untuk seluruh organisasi. */ orgId?: string; hue?: Hue; archived?: boolean; open?: boolean;
+  /** Alamat gambar dan sampul yang diunggah. */ picture?: string; cover?: string;
   id: string; name: string; goal: string; icon: string; /** Tanggal project ini harus selesai. */ target?: string; members: Member[]; agents: Agent[];
   outputs: Output[]; tasks: Task[]; messages: Message[]; runs: Run[]; context: ContextItem[]; activity: Activity[];
   /** Awalan kode tugas, misalnya HACK. */ key: string; lastNo: number; sprints: Sprint[]; rules: Rule[]; notices: Notice[]; channels: Channel[]; calls: Call[];

@@ -3,12 +3,12 @@ import { memberColors, type NoticeKind } from "@/shared";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "wouter";
-import type { User } from "@/lib/api";
-import { errorText, updatePhoto, updateProfile } from "@/lib/profile";
+import { errorText, type User } from "@/lib/api";
+import { updatePhoto, updateProfile } from "@/lib/profile";
 import { useSession } from "@/lib/session";
 import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
-import { setMuted, useMuted } from "@/state/prefs";
-import { applyProfile, dataLive } from "@/state/projects";
+import { reloadHome } from "@/state/home";
+import { usePrefs } from "@/state/prefs";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Panel, PanelForm } from "./parts";
@@ -25,7 +25,7 @@ export function Profile({ user }: { user: User }) {
       return true;
     } catch (error) { toast.error(errorText(error)); return false; }
     // Foto bisa sudah tersimpan walau namanya gagal, jadi yang tampil selalu mengikuti jawaban terakhir.
-    finally { if (latest !== user) { if (!dataLive) applyProfile(latest); setUser(latest); } }
+    finally { if (latest !== user) { setUser(latest); void reloadHome(); } }
   };
   return (
     <div className="space-y-4">
@@ -59,13 +59,13 @@ export function Appearance() {
 }
 
 export function NoticeSettings() {
-  const muted = useMuted();
+  const { muted, save } = usePrefs();
   return (
     <Panel title="Pemberitahuan" note="Pilih kabar yang muncul di lonceng.">
       <ul className="divide-y">{kinds.map(([id, label, text]) => (
         <li key={id}><label className="flex cursor-pointer items-center gap-4 py-3">
           <span className="min-w-0 flex-1"><span className="block font-medium">{label}</span><span className="block text-sm text-muted-foreground">{text}</span></span>
-          <input type="checkbox" role="switch" checked={!muted.includes(id)} onChange={(e) => setMuted(e.target.checked ? muted.filter((k) => k !== id) : [...muted, id])} className="switch" />
+          <input type="checkbox" role="switch" checked={!muted.includes(id)} onChange={(e) => save({ muted: e.target.checked ? muted.filter((k) => k !== id) : [...muted, id] })} className="switch" />
         </label></li>
       ))}</ul>
     </Panel>

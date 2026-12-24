@@ -20,7 +20,8 @@ export function createProject(values: { id: string; name: string; goal: string; 
   };
 }
 
-const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+/** Tanggal sekian hari dari hari ini. */
+export const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const official = (id: string, content: Content): Unit => ({ id, official: content, draft: null, history: [] });
 
 export const budgetTable = `| Pos | Biaya |

@@ -1,3 +1,4 @@
+import { ideasFor } from "./ideas";
 import { activeSprint, codeOf, type Content, currentContent, nameOf, type Output, type Project, type ProposedTask, type Run, type Task, workOf } from "@/shared";
 import { addDays, formatDate, today } from "@/lib/dates";
 import { clashesOf } from "./clashes";
@@ -175,9 +176,4 @@ export function reviewOf(p: Project, run: Run): Answer {
   return { steps: ["Membaca Dokumen", "Membaca Tugas", "Membaca Jadwal"], reply: found.length ? `Yang perlu diperhatikan:\n${found.join("\n")}` : "Dokumen, tugas, dan jadwalnya sudah lengkap." };
 }
 
-/** Contoh permintaan yang pasti menghasilkan sesuatu untuk isi project saat ini. */
-export function ideasFor(p: Project): string[] {
-  const open = workOf(p).filter((t) => t.status !== "selesai");
-  return [open.some((t) => t.blocked) ? "Apa saja yang tertahan?" : open.some((t) => t.due) ? "Tenggat minggu ini apa saja?" : "", open.length > 2 ? "Siapa yang tugasnya paling banyak?" : "Bagi persiapan jadi tugas", "Buatkan pengumuman untuk tim"].filter(Boolean);
-}
 export const helpText = (p: Project) => `Yang bisa kubantu di sini:\n${["Menjawab pertanyaan tentang tugas, tenggat, dan Catatan", "Menulis bagian baru di dokumen", "Membagi pekerjaan menjadi tugas", "Menulis caption, pesan, atau surat"].map((l) => `• ${l}`).join("\n")}\nCoba "${ideasFor(p)[0]}"`;

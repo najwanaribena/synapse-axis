@@ -1,11 +1,10 @@
-import { usePictures } from "@/state/pictures";
 import { Letter } from "../Letter";
 import { Face } from "../landing/Face";
-import { lookOf, type Org } from "@/state/orgs";
+import { lookOf, type Org } from "@/shared";
 
 /** Sampul yang diunggah, atau warna, pola, dan karakter pilihan organisasinya. Hanya hiasan, jadi tidak dibacakan. */
 export function Cover({ org, className = "", face = "size-28" }: { org: Org; className?: string; face?: string }) {
-  const look = lookOf(org), { cover } = usePictures("org", org.id);
+  const look = lookOf(org), { cover } = org;
   if (cover) return <div aria-hidden className={`overflow-hidden ${className}`}><img src={cover} alt="" className="size-full object-cover" /></div>;
   return <div aria-hidden className={`cover hue-${look.hue} cover-${look.pattern} ${className}`}>{look.mascot && <div className="absolute right-[6%] -bottom-[0.6rem]"><Face role={look.mascot} className={face} /></div>}</div>;
 }

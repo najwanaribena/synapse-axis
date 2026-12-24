@@ -2,7 +2,7 @@ import { nameOf } from "@/shared";
 import { Bell } from "lucide-react";
 import { useState } from "react";
 import { timeAgo } from "@/lib/dates";
-import { useMuted } from "@/state/prefs";
+import { usePrefs } from "@/state/prefs";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { Button } from "./ui/button";
@@ -14,7 +14,7 @@ const readSeen = (key: string) => { try { return Number(localStorage.getItem(key
 export function Notices({ onOpen }: { onOpen: (notice: { taskId?: string; view?: string; thread?: string; root?: string }) => void }) {
   const { project, me } = useWorkspace();
   const key = `synapse-seen:${project.id}:${me.id}`;
-  const muted = useMuted();
+  const { muted } = usePrefs();
   const [, refresh] = useState(0), [since, setSince] = useState(0);
   const seen = readSeen(key), mine = project.notices.filter((n) => n.to === me.id && !(n.kind && muted.includes(n.kind))).slice(0, 20), unread = mine.filter((n) => n.at > seen).length;
   // Tanda "baru" tetap terlihat selama daftarnya terbuka.

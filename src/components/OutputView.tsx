@@ -5,7 +5,6 @@ import { type FormEvent, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
-import { demoActions } from "@/state/demoPlans";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
 import { FormDialog } from "./FormDialog";
@@ -43,10 +42,8 @@ function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; outputI
 }
 
 function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
-  const { project, me, mode, send } = useWorkspace();
+  const { project, me, send } = useWorkspace();
   const { heading } = currentContent(unit);
-  const prepared: string[] = demoActions(project, unit);
-  const actions = quickActions.filter((a) => mode === "live" || prepared.includes(a.id));
   const ask = (prompt: string) => send({ type: "run.start", agentId: project.agents[0].id, prompt: `${prompt} (${heading})`, outputId, unitId: unit.id });
   const canRestore = !unit.draft && unit.history.length > 0 && me.role === "Ketua";
   return (
@@ -55,15 +52,12 @@ function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
         <DropdownMenuTrigger asChild><Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Ubah ${heading}`}><Sparkle /> Ubah</Button></DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-60">
           <DropdownMenuLabel>Minta Synapse</DropdownMenuLabel>
-          {actions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void ask(a.prompt).then((ok) => ok && toast("Permintaan dikirim ke Synapse"))}>{a.label}</DropdownMenuItem>)}
-          {actions.length === 0 && <DropdownMenuItem disabled>Tidak ada yang perlu diubah</DropdownMenuItem>}
+          {quickActions.map((a) => <DropdownMenuItem key={a.id} onSelect={() => void ask(a.prompt).then((ok) => ok && toast("Permintaan dikirim ke Synapse"))}>{a.label}</DropdownMenuItem>)}
           {canRestore && <><DropdownMenuSeparator /><DropdownMenuItem onSelect={() => void send({ type: "unit.restore", outputId, unitId: unit.id })}>Kembalikan versi sebelumnya</DropdownMenuItem></>}
         </DropdownMenuContent>
       </DropdownMenu>
-      {mode === "live" && (
-        <FormDialog trigger={<Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Tulis permintaan untuk ${heading}`}>Minta sendiri</Button>} title={`Ubah ${heading}`} description="Synapse hanya mengubah bagian ini. Hasilnya menjadi draf yang perlu disetujui Ketua." submitLabel="Kirim ke Synapse"
+      <FormDialog trigger={<Button variant="ghost" size="sm" className="text-muted-foreground" aria-label={`Tulis permintaan untuk ${heading}`}>Minta sendiri</Button>} title={`Ubah ${heading}`} description="Synapse hanya mengubah bagian ini. Hasilnya menjadi draf yang perlu disetujui Ketua." submitLabel="Kirim ke Synapse"
           onSubmit={(v) => ask(v.prompt)} fields={[{ name: "prompt", label: "Permintaan", validate: (v) => (v ? undefined : "Tulis perubahan yang kamu mau."), render: (p) => <Textarea {...p} rows={4} maxLength={3000} /> }]} />
-      )}
     </span>
   );
 }
