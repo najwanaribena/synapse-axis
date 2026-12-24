@@ -22,7 +22,7 @@ type Json = Record<string, unknown>;
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const plain = (v: unknown) => String(v ?? "").trim().replace(/^[#@]/, "").toLowerCase();
 /** Agent kadang menulis nama berkasnya, misalnya "2-keputusan-tim.md". */
-const loose = (v: unknown) => plain(v).replace(/^(konteks|hasil)\/|\.(md|json|html)$/g, "").replace(/^\d+-/, "").replace(/[^\p{L}\d]+/gu, " ").trim();
+const loose = (v: unknown) => plain(v).replace(/^(konteks|hasil)\/|\.(md|json|csv|html)$/g, "").replace(/^\d+-/, "").replace(/[^\p{L}\d]+/gu, " ").trim();
 function find<T extends { id: string }>(list: T[], what: string, ref: unknown, ...names: ((x: T) => string)[]): T {
   const hit = list.find((x) => x.id === ref) ?? (plain(ref) ? list.find((x) => names.some((name) => plain(name(x)) === plain(ref))) ?? list.find((x) => names.some((name) => loose(name(x)) === loose(ref))) : undefined);
   if (!hit) throw new CommandError(`${what} "${String(ref).slice(0, 60)}" tidak ada.`);
@@ -59,6 +59,7 @@ function complete(p: Project, asker: ActorId, raw: Json): Json {
     return { type, task: sprint && task.type !== "epic" && task.sprintId === undefined && due >= sprint.start && due <= sprint.end ? { ...task, sprintId: sprint.id } : task };
   }
   if (type === "task.update") { const { taskId, patch, ...more } = rest; return { type, taskId, patch: isObject(patch) ? patch : more }; }
+  if (type === "context.add") return { type, name: rest.name, text: rest.text };
   if (type === "context.update") { const { name, text } = find(p.context, "Catatan", rest.contextId, (c) => c.name); return { name, text, ...raw }; }
   if (type === "sprint.add") return { goal: "", ...raw };
   if (type === "sprint.update") { const { name, goal, start, end }: Sprint = sprintOf(p, rest.sprintId); return { name, goal, start, end, ...raw }; }

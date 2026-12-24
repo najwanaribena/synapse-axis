@@ -23,6 +23,7 @@ export interface AgentDesk {
 export interface Wire { /** Tanpa `to`, ke semua peserta. */ send: (to: string | undefined, data: object) => void; listen: (f: (from: string, data: unknown) => void) => () => void }
 
 export interface Workspace {
+  /** Logo organisasi, untuk kop surat dan sampul. */ logo?: string;
   agent: AgentDesk;
   invite: InviteMethod;
   project: Project;

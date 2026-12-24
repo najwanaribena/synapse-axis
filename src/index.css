@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/hedvig-letters-serif/opsz.css";
+@import "./slides.css";
 @import "@fontsource-variable/google-sans-flex/rond.css";
 @import "@fontsource-variable/funnel-sans";
 @import "@fontsource-variable/geist-mono";
@@ -165,24 +166,6 @@
 .prose blockquote { border-left: 3px solid var(--border); padding-left: 1em; }
 .prose .contains-task-list { list-style: none; padding-left: 0; }
 .prose .contains-task-list input { margin-right: 0.5em; }
-
-/* Slide memakai satuan cqw, jadi thumbnail dan slide besar memakai markup yang sama. */
-.slide { container-type: inline-size; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; color: #0e0e10; }
-.slide-in { height: 100%; padding: 6cqw 7cqw; display: flex; flex-direction: column; font-size: 2.7cqw; line-height: 1.4; }
-.slide-in h3 { font-size: 4.8cqw; line-height: 1.12; font-weight: 600; letter-spacing: -0.04em; text-wrap: balance; }
-.slide-in .body { margin-top: 3.5cqw; }
-.slide-in .body ul { list-style: disc; padding-left: 1.2em; }
-.slide-in .body li + li { margin-top: 0.45em; }
-.slide-in table { width: 100%; border-collapse: collapse; }
-.slide-in th, .slide-in td { text-align: left; padding: 0.42em 0; border-bottom: 1px solid #e8e8ea; }
-.slide-in th:last-child, .slide-in td:last-child { text-align: right; }
-.slide-tabel .body { margin-top: 2cqw; }
-.slide-tabel table { font-size: 2.1cqw; line-height: 1.3; }
-.slide-cover { background: linear-gradient(150deg, #3f5dff, #1f3df0); color: #fff; justify-content: flex-end; }
-.slide-cover h3 { font-size: 7.5cqw; }
-.slide-angka h3 { font-size: 3.2cqw; }
-.slide-angka .body > p:first-child { font-size: 15cqw; font-weight: 700; line-height: 1; letter-spacing: -0.05em; }
-.slide-angka .body > p + p { margin-top: 2cqw; }
 
 /* Isi dokumen untuk dicetak atau disimpan sebagai PDF (PrintSheet.tsx). Halaman lainnya disembunyikan. */
 .print-sheet { display: none; }
@@ -472,3 +455,30 @@ h1 { font-family: var(--font-heading); font-variation-settings: "opsz" 24; -webk
 
 /* Teks yang sedang diblok untuk ditanyakan ke agent, lihat SelectAsk. */
 ::highlight(teks-dipilih) { background-color: color-mix(in srgb, var(--ai-ink) 22%, transparent); }
+
+/* Bagian surat resmi dan sampul dokumen (DocBody.tsx). Sama di layar dan di PDF. */
+.doc-kop { display: flex; align-items: center; gap: 1.25em; padding-bottom: 0.8em; border-bottom: 3px double currentColor; }
+.doc-kop img { height: 4.6em; width: 4.6em; flex: none; object-fit: contain; }
+.doc-kop > div { flex: 1; min-width: 0; text-align: center; font-size: 0.86em; line-height: 1.4; } .doc-kop img + div { padding-right: 5.8em; }
+.doc-kop .name { font-size: 1.75em; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; text-transform: uppercase; }
+.doc-judul { text-align: center; line-height: 1.5; } .doc-judul .name { font-weight: 700; font-size: 1.15em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 0.2em; }
+/* Kalau tempatnya sempit, tanggalnya naik ke atas nomor surat. */
+.doc-info { display: flex; flex-wrap: wrap-reverse; align-items: flex-end; justify-content: space-between; gap: 0.6em 2em; } .doc-info dl { flex: 1 1 17em; } .doc-info > p { flex: none; margin-left: auto; }
+.doc-info dl > div { display: flex; } .doc-info dt { width: 6.5em; flex: none; } .doc-info dt + dd::before { content: ": "; }
+.doc-ttd { break-inside: avoid; } .doc-ttd ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(11em, 1fr)); gap: 1.5em 2em; margin-top: 1em; text-align: center; }
+.doc-ttd ul.one { grid-template-columns: minmax(11em, 16em); justify-content: end; text-align: left; }
+.doc-ttd .space { height: 4.6em; } .doc-ttd .name { font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.doc-sampul { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2em; padding: 3em 1em; text-align: center; } .doc-sampul img { height: 7em; width: 7em; object-fit: contain; } .doc-sampul .name { font-size: 2em; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+
+/* Tabel (SheetView.tsx). */
+.grid-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.grid-table :is(th, td) { padding: 0.45em 0.8em; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; vertical-align: top; min-width: 5rem; max-width: 24rem; }
+.grid-table thead th { position: sticky; top: 0; z-index: 1; background: var(--muted); font-weight: 600; } .grid-table .letters ~ tr :is(th, td) { top: 1.7rem; position: sticky; z-index: 1; background: var(--muted); }
+.grid-table .letters th { height: 1.7rem; padding-block: 0; line-height: 1.7rem; text-align: center; font-weight: 400; font-size: 0.75rem; color: var(--muted-foreground); }
+.grid-table .no, .grid-table .letters th:first-child { min-width: 2.5rem; width: 2.5rem; padding-inline: 0.4em; text-align: center; font-size: 0.75rem; color: var(--muted-foreground); background: var(--muted); user-select: none; }
+.grid-table .number { text-align: right; white-space: nowrap; } .grid-table .total td:not(.no) { font-weight: 600; background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.grid-table .failed { color: var(--destructive); } .grid-table .changed { background: var(--tag-green); color: var(--tag-green-ink); } .grid-table del { display: block; opacity: 0.75; }
+@media print {
+  .print-sheet .grid-table { font-size: 9.5pt; border: 1px solid #d5d7df; border-width: 1px 0 0 1px; } .print-sheet .grid-table :is(th, td) { min-width: 0; border-color: #d5d7df; } .print-sheet .grid-table thead th { position: static; background: #1f3df0; color: #fff; } .print-sheet .grid-table .total td { background: #eef1ff; }
+  .print-sheet section.letter { margin-top: 1.4em; } .print-sheet section.letter:first-child { margin-top: 0; } .print-sheet .doc-sampul { min-height: 235mm; break-after: page; }
+}

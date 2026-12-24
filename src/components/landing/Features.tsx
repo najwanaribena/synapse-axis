@@ -1,7 +1,8 @@
-import { type AgentRole, createSample, currentContent } from "@/shared";
+import { type AgentRole, type Content, createSample, currentContent } from "@/shared";
 import { FileText, Globe, Mic, MonitorUp, PhoneOff, Video } from "lucide-react";
 import type { ReactNode } from "react";
-import { Slide } from "../OutputView";
+import { DocBody } from "../DocBody";
+import { Slide } from "../Slide";
 import { people } from "./people";
 import { Face } from "./Face";
 
@@ -32,7 +33,7 @@ const Seat = ({ name, color, talking }: { name: string; color: string; talking?:
 const VoiceRoom = () => (
   <div aria-hidden className="flex size-full max-w-lg flex-col gap-3 md:gap-4">
     <div className="flex min-h-0 flex-1 items-center gap-3 md:gap-4">
-      <div className="min-w-0 flex-[3] overflow-hidden rounded-2xl slab"><Slide content={currentContent(sample.outputs[1].units[2])} /></div>
+      <div className="min-w-0 flex-[3] overflow-hidden rounded-2xl slab"><Slide theme="malam" content={currentContent(sample.outputs[1].units[3])} /></div>
       <div className="flex h-full max-h-60 flex-1 flex-col gap-2.5 md:gap-3"><Seat {...people.rina} talking /><Seat {...people.budi} /><Seat {...people.sari} /></div>
     </div>
     <div className="flex justify-center gap-2.5">{[Mic, Video, MonitorUp].map((Icon, i) => <span key={i} className="grid size-10 place-items-center rounded-full bg-[#1f3df0] text-white md:size-12"><Icon className="size-5" /></span>)}<span className="grid size-10 place-items-center rounded-full bg-[#c22b22] text-white md:size-12"><PhoneOff className="size-5" /></span></div>
@@ -53,10 +54,15 @@ const MiniBoard = () => (
   </div>
 );
 
+const letter: Content[] = [
+  { layout: "kop", heading: "Himpunan Informatika", body: "Jl. Kampus No. 1, Bandung\nhimpunan@kampus.test" },
+  { layout: "info", heading: "", body: "Nomor: 012/HI/XII/2026\nPerihal: Permohonan sponsor" },
+  { layout: "surat", heading: "", body: "Kepada Yth.\nPimpinan PT Contoh Karya\ndi Bandung\n\nDengan hormat,\n\nHimpunan Informatika akan menyelenggarakan Hackathon Nusantara 2027, yaitu lomba 24 jam bagi 200 mahasiswa untuk membuat solusi digital bagi usaha kecil.\n\nKami membuka kesempatan bagi perusahaan Bapak/Ibu untuk menjadi sponsor, baik berupa dana, hadiah, maupun mentor pendamping peserta." },
+];
 const Outputs = () => (
-  <div aria-hidden className="relative size-full max-w-md overflow-hidden">
-    <div className="absolute top-3 left-3 h-full w-[64%] -rotate-3 rounded-md border bg-white p-5 text-xs leading-relaxed text-[#0e0e10] shadow-md"><p className="mb-1.5 text-sm font-semibold">{sample.outputs[0].units[0].official!.heading}</p>{currentContent(sample.outputs[0].units[0]).body}</div>
-    <div className="absolute right-2 bottom-7 w-[68%] rotate-2 overflow-hidden rounded-md border shadow-lg"><Slide content={currentContent(sample.outputs[1].units[2])} /></div>
+  <div aria-hidden className="relative size-full max-w-lg">
+    <div className="absolute top-0 left-0 h-[130%] w-[66%] -rotate-3 space-y-[1.2em] rounded-md bg-white px-[2.2em] py-[2.2em] text-[0.4375rem] leading-normal text-[#0e0e10] shadow-md md:text-[0.625rem]">{letter.map((part) => <DocBody key={part.layout} content={part} logo="/org/himpunan.svg" />)}</div>
+    <div className="absolute right-0 bottom-6 w-[68%] rotate-2 overflow-hidden rounded-lg shadow-xl md:bottom-9"><Slide theme="malam" content={currentContent(sample.outputs[1].units[0])} /></div>
   </div>
 );
 
@@ -75,9 +81,9 @@ const Schedule = () => (
 export function Features() {
   return (
     <ul className="space-y-20 md:space-y-28">
-      <Feature charm="obrolan" tint="tint-blue" title="Jelaskan sekali, semua agent paham" text="Brief dan keputusan tim tersimpan di satu tempat yang dibaca setiap agent"><SharedContext /></Feature>
+      <Feature charm="obrolan" tint="tint-blue" title="Jelaskan sekali, semua agent paham" text="Tulis catatan, atau unggah PDF, Word, Excel, dan foto. Setiap agent langsung membacanya"><SharedContext /></Feature>
       <Feature flip charm="cari" tint="tint-amber" title="Cari info tanpa pindah tab" text="Agent mencari di internet dan menyertakan link sumbernya, jadi gampang dicek"><WebSearch /></Feature>
-      <Feature cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Angka dan ceritanya sama, dan hasilnya bisa diunduh jadi PDF"><Outputs /></Feature>
+      <Feature cut charm="slides" tint="tint-pink" title="Ubah satu brief jadi proposal dan slides" text="Surat resmi dan anggaran juga bisa, tinggal unduh jadi PDF atau Excel"><Outputs /></Feature>
       <Feature flip cut charm="papan" tint="tint-violet" title="Pantau orang dan AI di satu papan" text="Kamu tahu siapa mengerjakan apa, termasuk agent"><MiniBoard /></Feature>
       <Feature charm="suara" tint="tint-green" title="Masuk room, langsung ngobrol" text="Bicara, nyalakan kamera, atau bagikan layar. Kalau perlu berdua saja, ada pesan pribadi"><VoiceRoom /></Feature>
       <li><div className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 md:mb-10"><div><Charm name="jadwal" /><h2 data-rise className="t-row mt-3 max-w-xl">Lihat jadwal bentrok sebelum terlambat</h2></div><p data-rise className="t-body max-w-xs">Tugas yang waktunya bertabrakan langsung ditandai di jadwal</p></div>

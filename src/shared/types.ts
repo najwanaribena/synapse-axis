@@ -14,13 +14,19 @@ export const agentRoles = ["umum", "penulis", "desainer", "reviewer"] as const;
 export type AgentRole = (typeof agentRoles)[number];
 export interface Agent { id: ActorId; handle: string; name: string; role: AgentRole; instruction: string }
 
-export const layouts = ["cover", "poin", "angka", "tabel"] as const;
-export interface Content { heading: string; body: string; layout?: (typeof layouts)[number] }
+export const slideLayouts = ["cover", "poin", "angka", "tabel", "bagian", "kartu", "langkah", "banding", "kutipan", "grafik", "foto", "penutup"] as const;
+/** Bagian dokumen yang bentuknya khusus: sampul, dan bagian-bagian surat resmi. */
+export const docLayouts = ["sampul", "kop", "judul", "info", "surat", "ttd"] as const;
+export const themes = ["biru", "malam", "hangat", "hutan", "ungu", "editorial"] as const;
+export type Theme = (typeof themes)[number];
+export interface Content { heading: string; body: string; layout?: (typeof slideLayouts)[number] | (typeof docLayouts)[number]; /** Warna seluruh slides, ditulis di slide pertama. */ theme?: Theme; /** Ilustrasi slide: nama dari `artNames`, atau alamat foto dari Catatan. */ art?: string[] }
+/** Ilustrasi 3D di public/art, dari 3dicons.co (CC0). */
+export const artNames = ["api", "baterai", "bendera", "berkas", "buku", "cari", "catur", "centang", "dompet", "folder", "gambar", "gembok", "grafik", "hadiah", "hati", "headphone", "ide", "jam", "jempol", "kalender", "kalkulator", "kamera", "kantong-uang", "kartu", "koin", "kompas", "komputer", "kopi", "kuas", "kubus", "kunci", "lokasi", "mahkota", "matahari", "medali", "megafon", "mikrofon", "musik", "obrolan", "olahraga", "orang", "palet", "payung", "pengaturan", "pensil", "percakapan", "perempuan", "perisai", "perjalanan", "perkakas", "petir", "piala", "ponsel", "puzzle", "roket", "sains", "sihir", "surat", "target", "tas", "tautan", "teh", "telepon", "uang", "video", "wifi"] as const;
 export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
 /** Satu bagian dokumen atau satu slide. `official` null berarti bagian ini belum pernah disetujui. */
 export interface Unit { id: string; official: Content | null; draft: Draft | null; history: Content[] }
-export const outputTypes = ["doc", "slides", "web"] as const;
-/** "web" selalu berisi satu bagian: `body` adalah berkas HTML lengkap. */
+export const outputTypes = ["doc", "slides", "sheet", "web"] as const;
+/** "web" selalu berisi satu bagian: `body` adalah berkas HTML lengkap. Di "sheet", satu bagian adalah satu lembar berisi CSV. */
 export interface Output { id: string; name: string; type: (typeof outputTypes)[number]; units: Unit[] }
 
 export const taskStatuses = ["todo", "jalan", "review", "selesai"] as const;
@@ -69,7 +75,7 @@ export interface Channel { id: string; name: string; createdBy: ActorId }
 export interface Direct { id: string; from: ActorId; to: ActorId; text: string; at: number }
 /** Orang-orang yang sedang di room suara satu saluran. Hilang setelah orang terakhir keluar. */
 export interface Call { thread: string; people: ActorId[]; startedAt: number }
-export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId; /** Isi sebelum perubahan terakhir. */ previous?: { name: string; text: string } }
+export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId; /** Gambar asal catatan ini, kalau diunggah sebagai gambar. */ picture?: string; /** Isi sebelum perubahan terakhir. */ previous?: { name: string; text: string } }
 export interface Activity { id: string; actor: ActorId; text: string; at: number }
 
 export type SprintState = "rencana" | "aktif" | "selesai";

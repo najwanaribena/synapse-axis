@@ -3,6 +3,8 @@ import { agentRoles, hues, priorities, taskStatuses, taskTypes, outputTypes } fr
 
 const id = z.string().min(1).max(64);
 const line = (max: number) => z.string().trim().min(1).max(max);
+/** Kira-kira 30 halaman. */
+export const MAX_NOTE = 80_000;
 /** Kosong, atau tanggal yang benar-benar ada di abad ini. */
 export const isDate = (v: string) => { const at = /^20\d\d-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00Z`) : null; return !!at && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v); };
 const date = z.string().refine((v) => !v || isDate(v), "Tanggalnya belum benar.");
@@ -68,8 +70,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rule.add"), when, then }),
   z.object({ type: z.literal("rule.toggle"), ruleId: id, enabled: z.boolean() }),
   z.object({ type: z.literal("rule.delete"), ruleId: id }),
-  z.object({ type: z.literal("context.add"), name: line(60), text: line(40_000) }),
-  z.object({ type: z.literal("context.update"), contextId: id, name: line(60), text: line(40_000) }),
+  z.object({ type: z.literal("context.add"), name: line(60), text: line(MAX_NOTE), picture: z.string().regex(/^\/api\/pictures\/[\w-]{1,60}$/).optional() }),
+  z.object({ type: z.literal("context.update"), contextId: id, name: line(60), text: line(MAX_NOTE) }),
   z.object({ type: z.literal("project.update"), name: line(60), goal: z.string().trim().max(200), icon: z.string().min(1).max(16), target: date.optional() }),
   z.object({ type: z.literal("member.remove"), memberId: id }),
   /** Menyerahkan peran Ketua. Pengirimnya menjadi Anggota. */

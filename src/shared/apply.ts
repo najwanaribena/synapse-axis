@@ -395,7 +395,7 @@ export function act(p: Project, actor: ActorId, c: Command): Project {
       return log({ ...p, rules: p.rules.filter((r) => r.id !== c.ruleId) }, actor, "menghapus otomasi");
     case "context.add":
       room(p.context, LIMITS.context);
-      return log({ ...p, context: [...p.context, { id: uid(), name: c.name, text: c.text, addedBy: actor }] }, actor, `menambahkan catatan ${c.name}`);
+      return log({ ...p, context: [...p.context, { id: uid(), name: c.name, text: c.text, addedBy: actor, ...(c.picture && { picture: c.picture }) }] }, actor, `menambahkan catatan ${c.name}`);
     case "context.update": {
       if (!p.context.some((x) => x.id === c.contextId)) throw new CommandError("Catatan ini sudah tidak ada.");
       return log({ ...p, context: p.context.map((x) => (x.id === c.contextId ? { ...x, name: c.name, text: c.text, previous: { name: x.name, text: x.text } } : x)) }, actor, `mengubah catatan ${c.name}`);

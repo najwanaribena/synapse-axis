@@ -12,9 +12,12 @@ import { FormDialog } from "./FormDialog";
 import { Face } from "./landing/Face";
 import { Empty, Page } from "./Page";
 import { PdfButton, PrintSheet } from "./PrintSheet";
+import { Slide, themeOf } from "./Slide";
+import { DocBody, partNames } from "./DocBody";
 import { DocBones, SlideBones } from "./Skeletons";
 import { linked } from "./Prose";
 import { SelectAsk } from "./SelectAsk";
+import { SheetDownload, SheetView } from "./SheetView";
 import { WebView } from "./WebView";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
@@ -47,7 +50,7 @@ export function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; 
   );
 }
 
-function AskMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
+export function UnitMenu({ unit, outputId }: { unit: Unit; outputId: string }) {
   const { me, send, agent } = useWorkspace();
   const { heading } = currentContent(unit), about = { outputId, unitId: unit.id };
   const canRestore = !unit.draft && unit.history.length > 0 && me.role === "Ketua";
@@ -87,17 +90,13 @@ export function DocUnit({ unit, outputId, tools = true }: { unit: Unit; outputId
     <section id={`unit-${unit.id}`} data-unit={tools && !comparing ? unit.id : undefined} aria-label={content.heading} className={`-mx-4 scroll-mt-4 rounded-xl border px-4 py-3 transition-colors duration-500 ${unit.draft ? "border-ai-ink/30" : "border-transparent"}`}>
       {unit.draft && <div className="-mx-4 -mt-3 rounded-t-[11px] border-b border-ai-ink/15 bg-ai px-4 py-2.5"><DraftBar unit={unit} outputId={outputId} comparing={comparing} onToggle={() => setCompare(!compare)} /></div>}
       <div className={`mb-1 flex items-center justify-between gap-2 ${unit.draft ? "mt-3" : ""}`}>
-        <h2 className="text-xl font-semibold tracking-[-0.018em]">{content.heading}</h2>
-        {tools && (run ? <p role="status" className="shimmer text-[0.8125rem] leading-8 font-medium">{nameOf(project, run.agentId)} sedang mengubah</p> : <AskMenu unit={unit} outputId={outputId} />)}
+        {partNames[content.layout!] ? <h2 className="text-sm font-medium text-muted-foreground">{partNames[content.layout!]}</h2> : <h2 className="text-xl font-semibold tracking-[-0.018em]">{content.heading}</h2>}
+        {tools && (run ? <p role="status" className="shimmer text-[0.8125rem] leading-8 font-medium">{nameOf(project, run.agentId)} sedang mengubah</p> : <UnitMenu unit={unit} outputId={outputId} />)}
       </div>
-      {comparing ? <Comparison before={unit.official!} after={content} /> : <div className={`prose transition-opacity duration-500 ${run && tools ? "opacity-50" : ""}`}><Text>{content.body}</Text></div>}
+      {comparing ? <Comparison before={unit.official!} after={content} /> : <div className={`transition-opacity duration-500 ${run && tools ? "opacity-50" : ""}`}><DocBody content={content} /></div>}
     </section>
   );
 }
-
-export const Slide = ({ content }: { content: Content }) => (
-  <div className="slide"><div className={`slide-in slide-${content.layout ?? "poin"}`}><h3>{content.heading}</h3><div className="body"><Text>{content.body}</Text></div></div></div>
-);
 
 function Slides({ output, focus }: { output: Output; focus: Focus | null }) {
   const [selected, setIndex] = useState(0);
@@ -105,15 +104,15 @@ function Slides({ output, focus }: { output: Output; focus: Focus | null }) {
   useEffect(() => { const i = output.units.findIndex((u) => u.id === focus?.unitId); if (i >= 0) setIndex(i); }, [focus]);
   const index = Math.min(selected, output.units.length - 1);
   useEffect(() => setCompare(false), [index]);
-  const unit = output.units[index];
+  const unit = output.units[index], theme = themeOf(output);
   const comparing = compare && !!unit.draft && !!unit.official;
   return (
     <div className={comparing ? "" : "mx-auto max-w-[max(18rem,calc((100dvh-25rem)*16/9))]"}>
       <div className={unit.draft ? "-mx-3 rounded-xl border border-ai-ink/30 bg-ai p-3" : ""}>
         {unit.draft && <div className="mb-3"><DraftBar unit={unit} outputId={output.id} comparing={comparing} onToggle={() => setCompare(!compare)} /></div>}
         <div className={comparing ? "grid gap-3 sm:grid-cols-2" : ""}>
-          {comparing && <figure><div className="overflow-hidden rounded-md border"><Slide content={unit.official!} /></div><figcaption className="mt-1 text-sm">Versi resmi</figcaption></figure>}
-          <figure data-unit={comparing ? undefined : unit.id}><div className="overflow-hidden rounded-md border"><Slide content={currentContent(unit)} /></div>{comparing && <figcaption className="mt-1 text-sm">Draf</figcaption>}</figure>
+          {comparing && <figure><div className="overflow-hidden rounded-md border"><Slide content={unit.official!} theme={theme} no={index + 1} /></div><figcaption className="mt-1 text-sm">Versi resmi</figcaption></figure>}
+          <figure data-unit={comparing ? undefined : unit.id}><div className="overflow-hidden rounded-md border"><Slide content={currentContent(unit)} theme={theme} no={index + 1} /></div>{comparing && <figcaption className="mt-1 text-sm">Draf</figcaption>}</figure>
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between text-sm">
@@ -122,14 +121,14 @@ function Slides({ output, focus }: { output: Output; focus: Focus | null }) {
           <Button variant="outline" size="icon" aria-label="Slide berikutnya" disabled={index === output.units.length - 1} onClick={() => setIndex(index + 1)}><ChevronRight /></Button>
           {index + 1} dari {output.units.length}
         </div>
-        <AskMenu unit={unit} outputId={output.id} />
+        <UnitMenu unit={unit} outputId={output.id} />
       </div>
       <ol aria-label="Daftar slide" className="mt-6 grid grid-cols-3 gap-3 sm:grid-cols-5">
         {output.units.map((u, i) => (
           <li key={u.id}>
             <button type="button" aria-current={i === index} aria-label={`Slide ${i + 1}: ${currentContent(u).heading}${u.draft ? ", ada draf" : ""}`} onClick={() => setIndex(i)}
               className={`block w-full overflow-hidden rounded-md border text-left ring-offset-2 ring-offset-background outline-none focus-visible:ring-3 focus-visible:ring-ring ${i === index ? "ring-2 ring-foreground" : u.draft ? "ring-2 ring-ai-ink/50" : ""}`}>
-              <span aria-hidden className="pointer-events-none block"><Slide content={currentContent(u)} /></span>
+              <span aria-hidden className="pointer-events-none block"><Slide content={currentContent(u)} theme={theme} no={i + 1} /></span>
             </button>
           </li>
         ))}
@@ -176,19 +175,19 @@ export function OutputView({ output, focus, onView }: { output: Output; focus: F
   const leader = project.members.find((m) => m.role === "Ketua")!;
   const show = (id: string) => document.getElementById(`unit-${id}`)?.scrollIntoView({ block: "start" });
   useEffect(() => { if (focus) show(focus.unitId); }, [focus]);
-  const isDoc = output.type === "doc", printable = output.type !== "web" && output.units.length > 0;
+  const names = [...new Set(project.context.map((c) => c.name))], isDoc = output.type === "doc", printable = output.type !== "web" && output.units.length > 0;
   const approveAll = async () => { for (const u of drafts) if (!(await send({ type: "draft.approve", outputId: output.id, unitId: u.id, draftId: draftKey(u.draft!) }))) return; toast.success(`${drafts.length} draf disetujui`); };
   return (
-    <Page title={output.name} actions={<div className="flex gap-2">{me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>}{printable && <PdfButton />}<OutputMenu output={output} onGone={() => onView("dokumen")} /></div>} wide={!isDoc} properties={[
+    <Page title={output.name} actions={<div className="flex gap-2">{me.role === "Ketua" && drafts.length > 1 && <Button onClick={() => void approveAll()}>Setujui semua draf</Button>}{output.type === "sheet" && printable ? <SheetDownload output={output} /> : printable && <PdfButton />}<OutputMenu output={output} onGone={() => onView("dokumen")} /></div>} wide={!isDoc} properties={[
       ["Status", output.units.length === 0 ? "Belum ada isi" : drafts.length
         ? <><span className="font-medium text-ai-ink">{drafts.length} draf perlu diperiksa</span>{isDoc && <Button variant="link" size="sm" onClick={() => show(drafts[0].id)}>Lihat draf</Button>}</>
         : "Semua disetujui"],
       ["Penyetuju", <><ActorAvatar project={project} id={leader.id} /> {leader.name}</>],
-      ["Bahan", project.context.length ? project.context.map((c) => c.name).join(", ") : "Belum ada catatan tim"],
+      ["Bahan", names.slice(0, 4).join(", ") + (names.length > 4 ? `, dan ${names.length - 4} lainnya` : "") || "Belum ada catatan tim"],
     ]}>
       {printable && <PrintSheet output={output} />}
       {output.units.length === 0 ? <EmptyOutput output={output} /> : output.type === "web" ? <WebView output={output} /> : <SelectAsk outputId={output.id}>
-        {isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
+        {output.type === "sheet" ? <SheetView output={output} focus={focus} /> : isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
       </SelectAsk>}
     </Page>
   );

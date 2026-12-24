@@ -1,8 +1,8 @@
-import { codeOf, nameOf, type Project, type Task } from "@/shared";
+import { calculate, codeOf, currentContent, FormulaError, nameOf, type Output, type Project, sheetsOf, type Task, toCsvText } from "@/shared";
 import { priorityMeta, statusMeta } from "@/components/tasks/meta";
 import { addDays } from "./dates";
 
-function download(name: string, type: string, text: string) {
+function download(name: string, type: string, text: string | Uint8Array<ArrayBuffer>) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -26,3 +26,12 @@ export function toIcs(p: Project, tasks: Task[]) {
 export const downloadTable = (p: Project, tasks: Task[]) => download(`tugas-${fileName(p)}.csv`, "text/csv;charset=utf-8", toCsv(p, tasks));
 export const downloadCalendar = (p: Project, tasks: Task[]) => download(`tenggat-${fileName(p)}.ics`, "text/calendar;charset=utf-8", toIcs(p, tasks));
 export const downloadWeb = (name: string, html: string) => download(`${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`, "text/html;charset=utf-8", html);
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tabel";
+/** Pembuat berkas Excel baru dimuat waktu dipakai. */
+export const downloadXlsx = async (o: Output) => { const { xlsxOf } = await import("./xlsx"); download(`${slug(o.name)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsxOf(sheetsOf(o))); };
+/** CSV berisi hasil hitungannya, karena CSV tidak mengenal rumus. */
+export function downloadSheetCsv(o: Output, index: number) {
+  const sheets = sheetsOf(o), values = calculate(sheets)[index], rows = sheets[index].rows.map((r, i) => r.map((raw, c) => { const v = values[i][c]; return raw.startsWith("=") ? (v instanceof FormulaError ? "" : String(v)) : raw; }));
+  download(`${slug(`${o.name} ${o.units.length > 1 ? currentContent(o.units[index]).heading : ""}`)}.csv`, "text/csv;charset=utf-8", `\ufeff${toCsvText(rows)}`);
+}
