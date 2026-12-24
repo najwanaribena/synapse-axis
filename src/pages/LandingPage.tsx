@@ -21,7 +21,7 @@ const rights = [["Agent", "mengerjakan tugas dan menulis draf"], ["Anggota", "me
 const footer: [string, [string, string][]][] = [
   ["Synapse", [["#cara", "Cara kerja"], ["#agent", "Agent"], ["#fitur", "Fitur"], ["#kendali", "Kendali"], ["#tanya", "Tanya jawab"]]],
   ["Mulai", [["/signup", "Buat akun"], ["/login", "Masuk"]]],
-  ["Lomba", [["https://axis-competition.github.io/axis-2026/guidebook.html", "AXIS 2026"]]],
+  ["Lainnya", [["/privacy", "Kebijakan privasi"], ["/terms", "Ketentuan layanan"], ["https://axis-competition.github.io/axis-2026/guidebook.html", "AXIS 2026"]]],
 ];
 const crew: AgentRole[] = ["penulis", "umum", "reviewer", "desainer"];
 const press = "press h-13 px-7 text-[1.1875rem]";

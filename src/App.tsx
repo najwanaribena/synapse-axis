@@ -5,6 +5,7 @@ import { LandingSkeleton, WorkspaceSkeleton } from "./components/Skeletons";
 import { AuthPage } from "./pages/AuthPage";
 import { ForgotPage } from "./pages/ForgotPage";
 import { JoinPage } from "./pages/JoinPage";
+import { LegalPage } from "./pages/LegalPage";
 import { NewProjectPage } from "./pages/NewProjectPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { OrgsPage } from "./pages/OrgsPage";
@@ -29,6 +30,8 @@ export function App() {
         <Route path="/login"><AuthPage key="login" kind="login" /></Route>
         <Route path="/signup"><AuthPage key="signup" kind="signup" /></Route>
         <Route path="/forgot"><ForgotPage /></Route>
+        <Route path="/privacy"><LegalPage key="privacy" kind="privacy" /></Route>
+        <Route path="/terms"><LegalPage key="terms" kind="terms" /></Route>
         <Route path="/new"><NewProjectPage /></Route>
         <Route path="/app/:id?/:tab?">{({ id, tab }) => <OrgsPage id={id} tab={tab} />}</Route>
         <Route path="/projects"><Redirect to="/app" replace /></Route>

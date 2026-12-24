@@ -66,6 +66,7 @@ export function AuthPage({ kind }: { kind: "login" | "signup" }) {
           aside={!signup && <Link href="/forgot" state={{ email: v.email }} className={`${textLink} text-[0.9375rem]`}>Lupa kata sandi?</Link>} />
         <Button type="submit" busy={busy} className={`${press} press-blue mt-2`}>{signup ? "Lanjut" : "Masuk"}</Button>
       </form>
+      {signup && <p className="mt-5 text-center text-[0.9375rem] text-pretty text-muted-foreground">Dengan membuat akun, kamu menyetujui <Link href="/terms" className={textLink}>Ketentuan layanan</Link> dan <Link href="/privacy" className={textLink}>Kebijakan privasi</Link></p>}
       <p className="mt-7 text-center text-muted-foreground">{signup ? "Sudah punya akun? " : "Belum punya akun? "}<Link href={`/${signup ? "login" : "signup"}${query}`} className={textLink}>{signup ? "Masuk" : "Buat akun"}</Link></p>
     </AuthLayout>
   );
