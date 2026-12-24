@@ -1,17 +1,20 @@
 import { notify } from "./notices";
+import { tidyContent } from "./outputs";
 import type { Command, TaskPatch } from "./commands";
-import type { Activity, ActorId, Agent, Channel, Draft, Message, Output, Project, Rule, Run, Task, Thread, Unit } from "./types";
+import type { Activity, ActorId, Agent, Channel, Content, Draft, Message, Output, Project, Rule, Run, Task, Thread, Unit } from "./types";
 
 export const uid = () => crypto.randomUUID();
 /** Kesalahan yang pesannya aman ditampilkan ke pengguna. */
 export class CommandError extends Error {}
 
-const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 30, history: 10, sprints: 40, rules: 20, channels: 20, call: 8 };
+const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 30, history: 10, units: 40, sprints: 40, rules: 20, channels: 20, call: 8 };
 
 export const findAgent = (p: Project, id: ActorId) => p.agents.find((a) => a.id === id);
 export const nameOf = (p: Project, id: ActorId) => p.members.find((m) => m.id === id)?.name ?? findAgent(p, id)?.name ?? "Mantan anggota";
 export const draftKey = (d: Draft) => d.id ?? "lama";
 export const currentContent = (u: Unit) => (u.draft?.content ?? u.official)!;
+/** Berubah kalau isi bagian ini berubah, siapa pun yang mengubahnya. */
+export const contentKey = (u: Unit) => { const c = currentContent(u); let h = 5381; for (const x of `${c.layout}\n${c.heading}\n${c.body}`) h = (Math.imul(h, 33) ^ x.codePointAt(0)!) >>> 0; return `v${h.toString(36)}`; };
 export const isActive = (r: Run) => r.state === "antre" || r.state === "jalan";
 
 export const log = (p: Project, actor: ActorId, text: string): Project => {
@@ -70,6 +73,8 @@ export const titleOf = (text: string, max = 60) => {
   return cut[0].toUpperCase() + cut.slice(1);
 };
 const openThread = (p: Project, thread: Omit<Thread, "at">): Project => ({ ...p, threads: [...p.threads, { ...thread, at: Date.now() }] });
+
+const olderOf = (u: Unit, type?: Output["type"]) => (u.official ? [...u.history, u.official] : u.history).slice(-(type === "web" ? 3 : LIMITS.history));
 
 /** Status tugas mengikuti drafnya: masih "review" selama ada bagian yang menunggu persetujuan. */
 export function settleTask(p: Project, taskId: string): Project {
@@ -175,6 +180,7 @@ export function act(p: Project, actor: ActorId, c: Command): Project {
   const leaderOnly = () => { if (me.role !== "Ketua") throw new CommandError("Hanya Ketua yang bisa melakukan ini."); };
   const getTask = (id: string) => { const t = p.tasks.find((x) => x.id === id); if (!t) throw new CommandError("Tugas ini sudah tidak ada."); return t; };
   const getUnit = (outputId: string, unitId: string) => { const u = p.outputs.find((o) => o.id === outputId)?.units.find((x) => x.id === unitId); if (!u) throw new CommandError("Bagian ini sudah tidak ada."); return u; };
+  const getOutput = (id: string) => { const o = p.outputs.find((x) => x.id === id); if (!o) throw new CommandError("Dokumen ini sudah tidak ada."); return o; };
   const knownActor = (id: ActorId) => { if (!p.members.some((m) => m.id === id) && !findAgent(p, id)) throw new CommandError("Penanggung jawab ini tidak ada di project."); };
   const getSprint = (id: string) => { const s = p.sprints.find((x) => x.id === id); if (!s) throw new CommandError("Sprint ini sudah tidak ada."); return s; };
   const checkPlace = (t: Task) => {
@@ -290,7 +296,7 @@ export function act(p: Project, actor: ActorId, c: Command): Project {
       if (c.draftId && c.draftId !== draftKey(draft)) throw new CommandError(`Draf ${draft.content.heading} sudah diganti dengan yang lebih baru. Periksa dulu isinya.`);
       const approve = c.type === "draft.approve";
       const next = mapUnit(p, c.outputId, c.unitId, (u) => approve
-        ? { ...u, official: draft.content, draft: null, history: (u.official ? [...u.history, u.official] : u.history).slice(-(p.outputs.find((o) => o.id === c.outputId)?.type === "web" ? 3 : LIMITS.history)) }
+        ? { ...u, official: draft.content, draft: null, history: olderOf(u, p.outputs.find((o) => o.id === c.outputId)?.type) }
         : u.official ? { ...u, draft: null } : null);
       return log(settleTask(next, draft.taskId), actor, `${approve ? "menyetujui" : "menolak draf"} ${draft.content.heading}`);
     }
@@ -300,12 +306,42 @@ export function act(p: Project, actor: ActorId, c: Command): Project {
       if (!previous || unit.draft) throw new CommandError("Tidak ada versi sebelumnya yang bisa dikembalikan.");
       return log(mapUnit(p, c.outputId, c.unitId, (u) => ({ ...u, official: previous, history: u.history.slice(0, -1) })), actor, `mengembalikan ${previous.heading} ke versi sebelumnya`);
     }
+    case "unit.save": case "unit.add": {
+      const output = getOutput(c.outputId), leader = me.role === "Ketua";
+      let content: Content;
+      try { content = tidyContent(output.type, c.content); } catch (error) { throw new CommandError((error as Error).message); }
+      const draft: Draft = { id: uid(), content, requestedBy: actor, agentId: actor, sources: [], taskId: "" };
+      if (c.type === "unit.add") {
+        if (output.type === "web") throw new CommandError("Halaman web hanya punya satu isi.");
+        room(output.units, LIMITS.units);
+        const unit: Unit = { id: uid(), official: leader ? content : null, draft: leader ? null : draft, history: [] }, at = output.units.findIndex((u) => u.id === c.after);
+        return log(mapOutput(p, output.id, (o) => ({ ...o, units: o.units.toSpliced(at < 0 ? o.units.length : at + 1, 0, unit) })), actor, `${leader ? "menambah" : "mengirim draf"} ${content.heading}`);
+      }
+      const unit = getUnit(output.id, c.unitId), now = currentContent(unit);
+      if (c.base !== contentKey(unit)) throw new CommandError("Bagian ini baru saja diubah orang lain. Salin tulisanmu, tutup, lalu edit lagi dari isi yang baru.");
+      if (now.heading === content.heading && now.body === content.body && now.layout === content.layout) return p;
+      // Draf yang diedit tetap draf, termasuk oleh Ketua. Tanpa draf, tulisan Ketua langsung resmi dan versi lamanya disimpan.
+      if (leader && !unit.draft) return log(mapUnit(p, output.id, unit.id, (u) => ({ ...u, official: content, history: olderOf(u, output.type) })), actor, `mengubah ${content.heading}`);
+      return log(mapUnit(p, output.id, unit.id, (u) => ({ ...u, draft: u.draft ? { ...u.draft, id: draft.id, content, editedBy: actor } : draft })), actor, `${unit.draft ? "mengubah" : "mengirim"} draf ${content.heading}`);
+    }
+    case "unit.move": {
+      leaderOnly();
+      const { units } = getOutput(c.outputId), from = units.indexOf(getUnit(c.outputId, c.unitId)), to = from + c.by;
+      if (to < 0 || to >= units.length) return p;
+      return log(mapOutput(p, c.outputId, (o) => ({ ...o, units: units.with(from, units[to]).with(to, units[from]) })), actor, `memindahkan ${currentContent(units[from]).heading}`);
+    }
+    case "unit.delete": {
+      const unit = getUnit(c.outputId, c.unitId);
+      // Anggota boleh menarik tulisannya sendiri yang belum pernah disetujui.
+      if (unit.official || unit.draft?.requestedBy !== actor) leaderOnly();
+      const next = mapUnit(p, c.outputId, c.unitId, () => null);
+      return log(unit.draft ? settleTask(next, unit.draft.taskId) : next, actor, `menghapus ${currentContent(unit).heading}`);
+    }
     case "output.add":
       room(p.outputs, LIMITS.outputs);
       return log({ ...p, outputs: [...p.outputs, { id: uid(), name: c.name, type: c.kind, units: [] }] }, actor, `membuat ${c.name}`);
     case "output.update": case "output.delete": {
-      const output = p.outputs.find((o) => o.id === c.outputId);
-      if (!output) throw new CommandError("Dokumen ini sudah tidak ada.");
+      const output = getOutput(c.outputId);
       if (c.type === "output.update") return log(mapOutput(p, output.id, (o) => ({ ...o, name: c.name })), actor, `mengganti nama ${output.name} menjadi ${c.name}`);
       leaderOnly();
       const waiting = new Set(output.units.flatMap((u) => u.draft?.taskId ?? []));

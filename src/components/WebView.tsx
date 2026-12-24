@@ -1,9 +1,11 @@
-import { currentContent, type Output } from "@/shared";
-import { Download } from "lucide-react";
+import { contentKey, currentContent, MAX_WEB, type Output } from "@/shared";
+import { Download, Pencil } from "lucide-react";
 import { useState } from "react";
 import { downloadWeb } from "@/lib/export";
 import { useWorkspace } from "@/state/workspace";
 import { DraftBar } from "./OutputView";
+import { SaveBar, useLeaveGuard, useSaveUnit } from "./UnitEditor";
+import { useWriting } from "@/state/writing";
 import { ViewTabs } from "./Page";
 import { Button } from "./ui/button";
 
@@ -22,16 +24,26 @@ export function WebView({ output }: { output: Output }) {
   const { me, send } = useWorkspace();
   const [view, setView] = useState("hasil"), [compare, setCompare] = useState(false);
   const unit = output.units[0], content = currentContent(unit), comparing = compare && !!unit.draft && !!unit.official;
+  const [writing, setWriting] = useWriting(`${output.id}:${unit.id}`), { save, busy } = useSaveUnit(output, writing, () => setWriting(null));
+  useLeaveGuard(!!writing);
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <ViewTabs label="Tampilan halaman web" items={[["hasil", "Hasil"], ["kode", "Kode"]]} value={view} onView={setView} />
         <div className="flex flex-wrap gap-1.5">
           {!unit.draft && unit.history.length > 0 && me.role === "Ketua" && <Button variant="outline" size="sm" onClick={() => void send({ type: "unit.restore", outputId: output.id, unitId: unit.id })}>Kembalikan versi sebelumnya</Button>}
+          {!writing && <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => { setWriting({ base: contentKey(unit), content }); setView("kode"); }}><Pencil /> Edit kode</Button>}
           <Button variant="outline" size="sm" onClick={() => downloadWeb(output.name, content.body)}><Download /> Unduh</Button>
         </div>
       </div>
-      <div className={unit.draft ? "rounded-xl border border-ai-ink/30 bg-ai p-3" : ""}>
+      {writing ? (
+        <div className="space-y-3">
+          <div className="overflow-hidden rounded-lg border">{view === "kode"
+            ? <textarea aria-label="Kode halaman" spellCheck={false} value={writing.content.body} maxLength={MAX_WEB} onChange={(e) => setWriting({ ...writing, content: { ...content, body: e.target.value } })} className="block h-[70dvh] w-full resize-none bg-muted p-4 font-mono text-base leading-relaxed outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:text-[0.8125rem]" />
+            : <WebFrame title={content.heading} html={writing.content.body} className="h-[70dvh]" />}</div>
+          <SaveBar busy={busy} draft={!!unit.draft} onSave={() => void save(unit)} onCancel={() => setWriting(null)} />
+        </div>
+      ) : <div className={unit.draft ? "rounded-xl border border-ai-ink/30 bg-ai p-3" : ""}>
         {unit.draft && <div className="mb-3"><DraftBar unit={unit} outputId={output.id} comparing={comparing} onToggle={() => setCompare(!compare)} /></div>}
         <div className={comparing ? "grid gap-3 lg:grid-cols-2" : ""}>
           {(comparing ? [["Versi resmi", unit.official!.body], ["Draf", content.body]] : [["", content.body]]).map(([label, html]) => (
@@ -43,7 +55,7 @@ export function WebView({ output }: { output: Output }) {
             </figure>
           ))}
         </div>
-      </div>
+      </div>}
       <p className="mt-3 text-sm text-muted-foreground">Dibuat agent. Halaman ini berjalan terpisah dari Synapse dan tidak tersambung ke internet.</p>
     </div>
   );

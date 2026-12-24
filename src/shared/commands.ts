@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { agentRoles, hues, priorities, taskStatuses, taskTypes, outputTypes } from "./types";
+import { agentRoles, hues, layouts, MAX_WEB, outputTypes, priorities, taskStatuses, taskTypes } from "./types";
 
 const id = z.string().min(1).max(64);
 const line = (max: number) => z.string().trim().min(1).max(max);
+const content = z.object({ heading: line(200), body: z.string().trim().max(MAX_WEB), layout: z.enum(layouts).optional() });
 /** Kosong, atau tanggal yang benar-benar ada di abad ini. */
 export const isDate = (v: string) => { const at = /^20\d\d-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00Z`) : null; return !!at && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v); };
 const date = z.string().refine((v) => !v || isDate(v), "Tanggalnya belum benar.");
@@ -50,6 +51,11 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draft.approve"), outputId: id, unitId: id, draftId: id.optional() }),
   z.object({ type: z.literal("draft.reject"), outputId: id, unitId: id, draftId: id.optional() }),
   z.object({ type: z.literal("unit.restore"), outputId: id, unitId: id }),
+  // Mengedit dengan tangan. `base` menandai isi yang sedang dilihat, supaya tulisan orang lain tidak tertimpa.
+  z.object({ type: z.literal("unit.save"), outputId: id, unitId: id, base: id, content }),
+  z.object({ type: z.literal("unit.add"), outputId: id, /** Ditaruh sesudah bagian ini. Kosong berarti di akhir. */ after: id.optional(), content }),
+  z.object({ type: z.literal("unit.move"), outputId: id, unitId: id, by: z.union([z.literal(-1), z.literal(1)]) }),
+  z.object({ type: z.literal("unit.delete"), outputId: id, unitId: id }),
   z.object({ type: z.literal("output.add"), name: line(60), kind: z.enum(outputTypes) }),
   z.object({ type: z.literal("output.update"), outputId: id, name: line(60) }),
   z.object({ type: z.literal("output.delete"), outputId: id }),

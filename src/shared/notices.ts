@@ -21,11 +21,12 @@ export function notify(before: Project, after: Project, actor: ActorId, command?
   }
   for (const o of after.outputs) {
     const units = before.outputs.find((x) => x.id === o.id)?.units, drafts = o.units.flatMap(({ id, draft }) => (draft && draft !== units?.find((x) => x.id === id)?.draft ? [draft] : [])), [first] = drafts;
-    if (first) tell([leader, first.requestedBy], first.agentId, drafts.length > 1 ? `mengirim ${drafts.length} bagian draf di ${o.name}` : `mengirim draf "${first.content.heading}"`, { kind: "draf", taskId: first.taskId, view: o.id });
+    if (first && command?.type === "unit.save" && first.editedBy) tell([leader, first.requestedBy], actor, `mengubah draf "${first.content.heading}"`, { kind: "draf", taskId: first.taskId || undefined, view: o.id });
+    else if (first) tell([leader, first.requestedBy], first.agentId, drafts.length > 1 ? `mengirim ${drafts.length} bagian draf di ${o.name}` : `mengirim draf "${first.content.heading}"`, { kind: "draf", taskId: first.taskId || undefined, view: o.id });
   }
   if (command?.type === "draft.approve" || command?.type === "draft.reject") {
     const draft = before.outputs.find((o) => o.id === command.outputId)?.units.find((u) => u.id === command.unitId)?.draft;
-    if (draft) tell([draft.requestedBy], actor, `${command.type === "draft.approve" ? "menyetujui" : "menolak"} draf "${draft.content.heading}"`, { kind: "draf", view: command.outputId });
+    if (draft) tell([draft.requestedBy, draft.editedBy], actor, `${command.type === "draft.approve" ? "menyetujui" : "menolak"} draf "${draft.content.heading}"`, { kind: "draf", view: command.outputId });
   }
   if (command?.type === "message.send" || command?.type === "thread.send") {
     const words = new Set(command.text.toLowerCase().match(/@[\p{L}\d]+/gu));

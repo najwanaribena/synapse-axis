@@ -11,7 +11,7 @@ const known: Partial<Record<Command["type"], "langsung" | "ask">> = {
   "task.add": "langsung", "task.update": "langsung", "task.comment": "langsung", "task.delete": "ask",
   "sprint.add": "langsung", "sprint.update": "langsung", "sprint.start": "ask", "sprint.complete": "ask", "sprint.delete": "ask",
   "context.add": "langsung", "context.update": "langsung", "context.delete": "ask",
-  "draft.approve": "ask", "draft.reject": "ask", "unit.restore": "ask", "output.update": "langsung", "output.delete": "ask",
+  "draft.approve": "ask", "draft.reject": "ask", "unit.restore": "ask", "unit.move": "langsung", "unit.delete": "ask", "output.update": "langsung", "output.delete": "ask",
   "channel.add": "langsung", "channel.update": "langsung", "channel.delete": "ask", "message.send": "langsung",
   "rule.add": "langsung", "rule.toggle": "langsung", "rule.delete": "ask", "agent.add": "langsung", "agent.delete": "ask", "project.update": "ask",
 };
@@ -103,6 +103,8 @@ function describe(p: Project, c: Command): Result {
     case "draft.approve": return { text: `Setujui draf ${part(c.outputId, c.unitId)}`, view: c.outputId };
     case "draft.reject": return { text: `Tolak draf ${part(c.outputId, c.unitId)}`, view: c.outputId };
     case "unit.restore": return { text: `Kembalikan versi lama ${part(c.outputId, c.unitId)}`, view: c.outputId };
+    case "unit.move": return { text: `${part(c.outputId, c.unitId)} dipindah ke ${c.by < 0 ? "atas" : "bawah"}`, view: c.outputId };
+    case "unit.delete": return { text: `Hapus bagian ${part(c.outputId, c.unitId)}`, view: c.outputId };
     case "output.update": return { text: `${outputOf(p, c.outputId).name} diganti nama menjadi ${c.name}`, view: c.outputId };
     case "output.delete": return { text: `Hapus dokumen ${outputOf(p, c.outputId).name}`, view: "dokumen" };
     case "channel.add": return { text: `Saluran #${c.name} dibuat`, view: "obrolan" };

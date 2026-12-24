@@ -15,7 +15,7 @@ export function DocumentsPage({ onView }: { onView: (id: string) => void }) {
   const { project, send } = useWorkspace();
   return (
     <Page wide title="Dokumen" note="Agent menulis drafnya, Ketua yang memutuskan." actions={
-      <FormDialog trigger={<Button><Plus /> Dokumen baru</Button>} title="Dokumen baru" description="Dimulai kosong. Setelah itu, ceritakan isinya dan agent menulis drafnya." submitLabel="Buat"
+      <FormDialog trigger={<Button><Plus /> Dokumen baru</Button>} title="Dokumen baru" description="Dimulai kosong. Setelah itu, minta agent menulis isinya atau tulis sendiri." submitLabel="Buat"
         onSubmit={(v) => send({ type: "output.add", name: v.name, kind: v.kind as Output["type"] })}
         fields={[
           { name: "name", label: "Nama", validate: (v) => (v ? undefined : "Beri nama dokumen ini."), render: (p) => <Input {...p} maxLength={60} autoComplete="off" placeholder="Misalnya: Laporan akhir" /> },

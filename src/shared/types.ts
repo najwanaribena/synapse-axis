@@ -15,8 +15,9 @@ export type AgentRole = (typeof agentRoles)[number];
 export interface Agent { id: ActorId; handle: string; name: string; role: AgentRole; instruction: string }
 
 export const layouts = ["cover", "poin", "angka", "tabel"] as const;
+/** Panjang terbesar satu halaman web. */ export const MAX_WEB = 120_000;
 export interface Content { heading: string; body: string; layout?: (typeof layouts)[number] }
-export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
+export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string; /** Orang terakhir yang mengubah draf ini dengan tangan. */ editedBy?: ActorId }
 /** Satu bagian dokumen atau satu slide. `official` null berarti bagian ini belum pernah disetujui. */
 export interface Unit { id: string; official: Content | null; draft: Draft | null; history: Content[] }
 export const outputTypes = ["doc", "slides", "web"] as const;

@@ -1,7 +1,7 @@
 import { clashesOf } from "../src/state/clashes";
 import { toCsv, toIcs } from "../src/lib/export";
 import { describe, expect, test } from "bun:test";
-import { apply, beginRun, type Command, createSample, day, diffOutput, failInterrupted, finishRun, isDate, type Output, type Project, perform, type RunResult, serializeOutput, upgrade } from "../src/shared";
+import { apply, beginRun, type Command, contentKey, createSample, day, diffOutput, failInterrupted, finishRun, isDate, type Output, type Project, perform, type RunResult, serializeOutput, skippedIn, upgrade } from "../src/shared";
 
 const run = (p: Project, actor: string, ...commands: Command[]) => commands.reduce((acc, c) => apply(acc, actor, c), p);
 const ask = (p: Project, actor: string, text: string, more: object = {}) => apply(p, actor, { type: "thread.send", thread: crypto.randomUUID(), fresh: true, text, ...more });
@@ -19,6 +19,12 @@ describe("berkas hasil", () => {
     const changes = diffOutput(o, text);
     expect(changes.map((c) => c.content.heading)).toEqual(["Susunan acara", "Risiko"]);
     expect(changes[0].unitId).toBe("strategi");
+  });
+  test("bagian yang hilang atau bertukar di berkas dilaporkan, bukan dijalankan", () => {
+    const o = proposal(createSample()), [first, second, ...rest] = o.units, file = (units: Output["units"]) => serializeOutput({ ...o, units });
+    expect(skippedIn(o, file(o.units))).toEqual({ missing: [], moved: false });
+    expect(skippedIn(o, file([first, ...rest]))).toEqual({ missing: [second.official!.heading], moved: false });
+    expect(skippedIn(o, file([second, first, ...rest]))).toEqual({ missing: [], moved: true });
   });
   test("slide yang rusak ditolak", () => { expect(() => diffOutput(createSample().outputs[1], "bukan json")).toThrow(); });
 });
@@ -356,4 +362,49 @@ test("persetujuan lewat agent hanya berlaku untuk draf yang dilihat Ketua, dan p
   const broken = [{ type: { toString: 1 } }, { type: "constructor" }, { type: "member.remove", memberId: "sari" }, JSON.parse('{"type":"task.add","task":{"title":"x","owner":{"toString":1}}}'), { type: "task.add", task: { title: "Tetap jalan" } }];
   const mixed = work(p, "rina", broken).p;
   expect(mixed.tasks[0].title).toBe("Tetap jalan"); expect(mixed.members).toEqual(p.members);
+});
+
+describe("mengedit dokumen dengan tangan", () => {
+  const save = (p: Project, unitId: string, body: string, heading = "Judul"): Command => ({ type: "unit.save", outputId: "proposal", unitId, base: contentKey(unit(p, unitId)!), content: { heading, body } });
+  test("tulisan Ketua langsung resmi dan versi lamanya bisa dikembalikan", () => {
+    const p = createSample(), old = unit(p, "strategi")!.official, next = apply(p, "rina", save(p, "strategi", "Isi baru"));
+    expect(unit(next, "strategi")).toMatchObject({ official: { heading: "Judul", body: "Isi baru" }, draft: null });
+    expect(unit(apply(next, "rina", { type: "unit.restore", outputId: "proposal", unitId: "strategi" }), "strategi")!.official).toEqual(old);
+  });
+  test("tulisan Anggota menjadi draf yang menunggu Ketua, dan Ketua diberi tahu", () => {
+    const p = createSample(), old = unit(p, "strategi")!.official, next = apply(p, "budi", save(p, "strategi", "Usulan"));
+    expect(unit(next, "strategi")).toMatchObject({ official: old, draft: { content: { body: "Usulan" }, agentId: "budi", requestedBy: "budi" } });
+    expect(next.notices[0]).toMatchObject({ to: "rina", from: "budi", kind: "draf" });
+    expect(unit(apply(next, "rina", { type: "draft.approve", outputId: "proposal", unitId: "strategi" }), "strategi")!.official!.body).toBe("Usulan");
+  });
+  test("draf agent yang diedit tetap draf, tugasnya tetap menunggu, dan persetujuan lama tidak berlaku lagi", () => {
+    const p = createSample(), was = unit(p, "anggaran")!.draft!, next = apply(p, "rina", save(p, "anggaran", "Diperbaiki")), now = unit(next, "anggaran")!.draft!;
+    expect(now).toMatchObject({ agentId: was.agentId, taskId: was.taskId, editedBy: "rina", content: { body: "Diperbaiki" } });
+    expect(() => apply(next, "rina", { type: "draft.approve", outputId: "proposal", unitId: "anggaran", draftId: was.id ?? "lama" })).toThrow("sudah diganti");
+  });
+  test("tidak menimpa perubahan orang lain, dan tidak mencatat apa pun kalau isinya sama", () => {
+    const p = createSample(), late = save(p, "strategi", "Terlambat"), same = unit(p, "strategi")!.official!;
+    expect(() => apply(apply(p, "budi", save(p, "strategi", "Duluan")), "rina", late)).toThrow("orang lain");
+    expect(apply(p, "rina", save(p, "strategi", same.body, same.heading)).activity).toEqual(p.activity);
+  });
+  test("bagian baru, urutan, dan penghapusan mengikuti peran", () => {
+    let p = createSample();
+    const count = proposal(p).units.length, content = { heading: "Risiko {#abc}", body: "## Hujan\nPindah ke aula" };
+    p = apply(p, "budi", { type: "unit.add", outputId: "proposal", after: "strategi", content });
+    const at = proposal(p).units.findIndex((u) => u.id === "strategi") + 1, added = proposal(p).units[at];
+    expect(added).toMatchObject({ official: null, draft: { content: { heading: "Risiko", body: "### Hujan\nPindah ke aula" } } });
+    expect(diffOutput(proposal(p), serializeOutput(proposal(p)))).toEqual([]);
+    const here = { outputId: "proposal", unitId: added.id };
+    expect(() => apply(p, "budi", { type: "unit.move", ...here, by: -1 })).toThrow("Hanya Ketua");
+    expect(() => apply(p, "budi", { type: "unit.delete", outputId: "proposal", unitId: "strategi" })).toThrow("Hanya Ketua");
+    expect(proposal(apply(p, "rina", { type: "unit.move", ...here, by: -1 })).units[at - 1].id).toBe(added.id);
+    expect(proposal(apply(p, "budi", { type: "unit.delete", ...here })).units).toHaveLength(count);
+  });
+  test("slide dan halaman web diperiksa bentuknya", () => {
+    const p = createSample(), slides = p.outputs.find((o) => o.type === "slides")!;
+    expect(() => apply(p, "rina", { type: "unit.add", outputId: slides.id, content: { heading: "Panjang", body: "a".repeat(3001) } })).toThrow("terlalu panjang");
+    const web: Project = { ...p, outputs: [{ id: "web", name: "Web", type: "web", units: [{ id: "u", official: { heading: "A", body: "<html><title>A</title></html>" }, draft: null, history: [] }] }] }, base = contentKey(web.outputs[0].units[0]);
+    expect(() => apply(web, "rina", { type: "unit.save", outputId: "web", unitId: "u", base, content: { heading: "A", body: "halo" } })).toThrow("bukan halaman HTML");
+    expect(apply(web, "rina", { type: "unit.save", outputId: "web", unitId: "u", base, content: { heading: "A", body: "<html><title>B</title></html>" } }).outputs[0].units[0].official!.heading).toBe("B");
+  });
 });
