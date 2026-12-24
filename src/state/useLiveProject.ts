@@ -10,6 +10,8 @@ export function useLiveProject(id: string, userId: string, view: string) {
   const [people, setPeople] = useState<Presence[]>([]);
   const [status, setStatus] = useState<Status>("memuat");
   const socket = useRef<WebSocket | null>(null);
+  // Jawaban agent yang masih ditulis datang terpisah dari data project, dan dipasang lagi tiap kali datanya diperbarui.
+  const writing = useRef(new Map<string, string>());
   const latestView = useRef(view);
   latestView.current = view;
 
@@ -21,7 +23,12 @@ export function useLiveProject(id: string, userId: string, view: string) {
       ws.onopen = () => { retry = 0; setStatus("tersambung"); ws.send(latestView.current); };
       ws.onmessage = (e) => {
         const message = JSON.parse(e.data);
-        if (message.type === "project") setProject(upgrade(message.project));
+        const fill = (p: Project): Project => ({ ...p, runs: p.runs.map((r) => (r.state === "jalan" && writing.current.has(r.id) ? { ...r, reply: writing.current.get(r.id)! } : r)) });
+        if (message.type === "project") {
+          const next = upgrade(message.project);
+          for (const id of writing.current.keys()) if (next.runs.find((r) => r.id === id)?.state !== "jalan") writing.current.delete(id);
+          setProject(writing.current.size ? fill(next) : next);
+        } else if (message.type === "reply") { writing.current.set(message.runId, message.text); setProject((p) => p && fill(p)); }
         else if (message.type === "presence") setPeople(message.people);
         else if (message.type === "deleted") { stopped = true; setStatus("tidak-ada"); }
       };

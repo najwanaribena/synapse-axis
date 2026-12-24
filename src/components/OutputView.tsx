@@ -10,21 +10,25 @@ import { ActorAvatar } from "./ActorAvatar";
 import { FormDialog } from "./FormDialog";
 import { Page } from "./Page";
 import { DocBones, SlideBones } from "./Skeletons";
+import { WebView } from "./WebView";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { Textarea } from "./ui/textarea";
 
+/** Agent yang paling cocok mengerjakan tiap jenis dokumen. */
+export const suitedRole = { doc: "penulis", slides: "desainer", web: "umum" } as const;
+
 /** Objek baru tiap kali dibuka, supaya bagian yang sama bisa dituju lagi. */
 export interface Focus { unitId: string }
 
-const Text = ({ children }: { children: string }) => <Markdown remarkPlugins={[remarkGfm]}>{children}</Markdown>;
+const Text = ({ children }: { children: string }) => <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{children}</Markdown>;
 const quickActions = [
   { id: "singkat", label: "Persingkat", prompt: "Persingkat bagian ini tanpa menghilangkan fakta penting." },
   { id: "rinci", label: "Tambah rincian", prompt: "Tambah rincian bagian ini berdasarkan konteks yang ada." },
   { id: "jelas", label: "Perjelas bahasanya", prompt: "Perjelas bahasa bagian ini supaya mudah dipahami pembaca baru." },
 ] as const;
 
-function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; outputId: string; comparing: boolean; onToggle: () => void }) {
+export function DraftBar({ unit, outputId, comparing, onToggle }: { unit: Unit; outputId: string; comparing: boolean; onToggle: () => void }) {
   const { project, me, send } = useWorkspace();
   const draft = unit.draft!;
   const review = async (type: "draft.approve" | "draft.reject") => { if (await send({ type, outputId, unitId: unit.id })) toast.success(`${draft.content.heading} ${type === "draft.approve" ? "disetujui" : "ditolak"}`); };
@@ -139,7 +143,7 @@ function Slides({ output, focus }: { output: Output; focus: Focus | null }) {
 function EmptyOutput({ output }: { output: Output }) {
   const { project, send } = useWorkspace();
   const [prompt, setPrompt] = useState("");
-  const agent = project.agents.find((a) => a.role === (output.type === "doc" ? "penulis" : "desainer")) ?? project.agents[0];
+  const agent = project.agents.find((a) => a.role === suitedRole[output.type]) ?? project.agents[0];
   const run = project.runs.find((r) => r.outputId === output.id && isActive(r)), last = project.runs.findLast((r) => r.outputId === output.id);
   const failed = last?.state === "gagal" ? last : undefined;
   // Permintaan yang gagal dikembalikan ke kotaknya, supaya tidak perlu ditulis ulang.
@@ -147,7 +151,7 @@ function EmptyOutput({ output }: { output: Output }) {
   const submit = async (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && await send({ type: "run.start", agentId: agent.id, prompt: prompt.trim(), outputId: output.id })) setPrompt(""); };
   if (run) return (
     <div>
-      <div role="status" className="mb-10 flex items-center gap-3 rounded-xl bg-ai p-4 text-sm"><ActorAvatar project={project} id={run.agentId} /><div className="min-w-0"><p className="font-medium">{nameOf(project, run.agentId)} sedang menyusun draf pertama</p><p className="shimmer w-fit max-w-full truncate">{run.steps.at(-1) ?? "Biasanya selesai dalam setengah menit"}</p></div></div>
+      <div role="status" className="mb-10 flex items-center gap-3 rounded-xl bg-ai p-4 text-sm"><ActorAvatar project={project} id={run.agentId} /><div className="min-w-0"><p className="font-medium">{nameOf(project, run.agentId)} sedang menyusun draf pertama</p><p className="shimmer w-fit max-w-full truncate">{run.steps.at(-1) ?? (output.type === "web" ? "Biasanya selesai dalam satu sampai tiga menit" : "Biasanya selesai dalam setengah menit")}</p></div></div>
       <div aria-hidden>{output.type === "doc" ? <DocBones /> : <SlideBones />}</div>
     </div>
   );
@@ -156,7 +160,7 @@ function EmptyOutput({ output }: { output: Output }) {
       <h2 className="font-semibold">Mau diisi apa?</h2>
       <p className="mt-1 mb-3 text-sm text-muted-foreground">Ceritakan isi yang kamu mau. {agent.name} menulis draf pertamanya dari Catatan tim.</p>
       {last?.reply && <p role="status" className={`mb-3 rounded-xl px-3 py-2.5 text-sm whitespace-pre-line ${failed ? "bg-tag-red text-tag-red-ink" : "bg-ai"}`}>{last.reply}</p>}
-      <Textarea aria-label="Isi yang kamu mau" rows={3} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={output.type === "doc" ? "Misalnya: proposal seminar satu hari untuk 100 peserta" : "Misalnya: 5 slide untuk meyakinkan sponsor"} />
+      <Textarea aria-label="Isi yang kamu mau" rows={3} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={{ doc: "Misalnya: proposal seminar satu hari untuk 100 peserta", slides: "Misalnya: 5 slide untuk meyakinkan sponsor", web: "Misalnya: halaman pengumuman acara dengan jadwal dan cara mendaftar" }[output.type]} />
       <Button type="submit" className="mt-3" disabled={!prompt.trim()}>Buat draf pertama</Button>
     </form>
   );
@@ -178,7 +182,7 @@ export function OutputView({ output, focus }: { output: Output; focus: Focus | n
       ["Penyetuju", <><ActorAvatar project={project} id={leader.id} /> {leader.name}</>],
       ["Bahan", project.context.length ? project.context.map((c) => c.name).join(", ") : "Belum ada catatan tim"],
     ]}>
-      {output.units.length === 0 ? <EmptyOutput output={output} /> : isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
+      {output.units.length === 0 ? <EmptyOutput output={output} /> : output.type === "web" ? <WebView output={output} /> : isDoc ? <div className="space-y-3">{output.units.map((u) => <DocUnit key={u.id} unit={u} outputId={output.id} />)}</div> : <Slides output={output} focus={focus} />}
     </Page>
   );
 }

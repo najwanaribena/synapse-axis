@@ -4,12 +4,13 @@ import type { ChangedUnit } from "./outputs";
 import type { ActorId, Priority, Project, Run } from "./types";
 
 export interface ProposedTask { title: string; owner: ActorId; due: string; priority: Priority; description: string }
-export interface RunResult { changes: ChangedUnit[]; tasks: ProposedTask[]; reply: string }
+export interface RunResult { changes: ChangedUnit[]; tasks: ProposedTask[]; reply: string; /** Bahan yang disebut agent sebagai dasar jawabannya. */ sources?: string[] }
 
 const patchRun = (p: Project, id: string, change: Partial<Run>): Project => ({ ...p, runs: p.runs.map((r) => (r.id === id ? { ...r, ...change } : r)) });
 const running = (p: Project, id: string) => p.runs.find((r) => r.id === id && r.state === "jalan");
 
-export const beginRun = (p: Project, id: string) => patchRun(p, id, { state: "jalan" });
+/** Hanya yang masih antre yang bisa dimulai, jadi yang sudah dibatalkan tidak hidup lagi. */
+export const beginRun = (p: Project, id: string) => (p.runs.some((r) => r.id === id && r.state === "antre") ? patchRun(p, id, { state: "jalan" }) : p);
 export const addStep = (p: Project, id: string, step: string): Project => {
   const run = running(p, id);
   return !run || run.steps.at(-1) === step ? p : patchRun(p, id, { steps: [...run.steps, step].slice(-20) });
@@ -18,10 +19,10 @@ export const addStep = (p: Project, id: string, step: string): Project => {
 export function finishRun(p: Project, id: string, result: RunResult): Project {
   const run = running(p, id);
   if (!run) return p;
-  let next = patchRun(p, id, { state: "selesai", reply: result.reply, endedAt: Date.now() });
+  let next = patchRun(p, id, { state: "selesai", reply: result.reply, sources: result.sources, endedAt: Date.now() });
   const replacedTasks = new Set<string>();
   if (run.outputId && result.changes.length) {
-    const sources = p.context.filter((c) => run.steps.some((s) => s.includes(c.name))).map((c) => c.name);
+    const sources = result.sources ?? p.context.filter((c) => run.steps.some((s) => s.includes(c.name))).map((c) => c.name);
     next = mapOutput(next, run.outputId, (o) => {
       const units = [...o.units];
       for (const { unitId, content } of result.changes) {

@@ -2,7 +2,7 @@ import { planDemoRun } from "../src/state/demoPlans";
 import { clashesOf } from "../src/state/clashes";
 import { toCsv, toIcs } from "../src/lib/export";
 import { describe, expect, test } from "bun:test";
-import { apply, beginRun, type Command, createSample, diffOutput, failInterrupted, finishRun, isDate, type Project, serializeOutput, upgrade } from "../src/shared";
+import { apply, beginRun, type Command, createSample, diffOutput, failInterrupted, finishRun, isDate, type Output, type Project, serializeOutput, upgrade } from "../src/shared";
 
 const run = (p: Project, actor: string, ...commands: Command[]) => commands.reduce((acc, c) => apply(acc, actor, c), p);
 const proposal = (p: Project) => p.outputs[0];
@@ -257,4 +257,27 @@ test("jadwal bentrok: tugas yang ditunggu belum selesai, dan satu orang dengan d
   expect(clashesOf(p).every((c) => c.tasks[0].owner === c.tasks[1].owner)).toBe(true);
   expect(clashesOf(late).some((c) => c.text.includes("mulai sebelum"))).toBe(true);
   expect(clashesOf(run(p, "rina", { type: "task.update", taskId: "t22", patch: { status: "selesai" } })).some((c) => c.id.includes("t22"))).toBe(false);
+});
+
+test("permintaan website membuat halaman web, bukan mengubah proposal", () => {
+  const ask = (p: Project, text: string) => apply(p, "budi", { type: "message.send", thread: "grup", text: `@synapse ${text}` });
+  const target = (p: Project) => p.outputs.find((o) => o.id === p.runs.at(-1)!.outputId);
+  const start = createSample(), first = ask(start, "buat website satu halaman dari proposal");
+  expect(target(first)).toMatchObject({ type: "web", name: "Halaman web", units: [] });
+  expect(target(ask(first, "bikin landing page yang lebih cerah"))!.id).toBe(target(first)!.id);
+  expect(target(ask(first, "warna websitenya jadi hijau"))!.id).toBe(target(first)!.id);
+  expect(target(ask(start, "buat slide dari proposal"))!.type).toBe("slides");
+  expect(target(ask(start, "tambahkan risiko ke proposal"))!.name).toBe("Proposal");
+  expect(ask(start, "apa isi website lomba tahun lalu?").outputs).toHaveLength(start.outputs.length);
+});
+
+test("halaman web disimpan utuh sebagai satu draf, dan yang bukan HTML ditolak", () => {
+  const web: Output = { id: "w", name: "Halaman web", type: "web", units: [] }, html = "<!doctype html><html><head><title>Kopi Sela</title></head><body>Halo</body></html>";
+  const [made] = diffOutput(web, `\`\`\`html\n${html}\n\`\`\``);
+  expect(made.content).toEqual({ heading: "Kopi Sela", body: html });
+  const filled: Output = { ...web, units: [{ id: "u", official: made.content, draft: null, history: [] }] };
+  expect(serializeOutput(filled)).toBe(html);
+  expect(diffOutput(filled, html)).toEqual([]);
+  expect(diffOutput(filled, html.replace("Halo", "Hai"))[0].unitId).toBe("u");
+  expect(() => diffOutput(web, "Maaf, belum bisa.")).toThrow();
 });

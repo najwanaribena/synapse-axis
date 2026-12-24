@@ -17,7 +17,9 @@ export interface Content { heading: string; body: string; layout?: (typeof layou
 export interface Draft { content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
 /** Satu bagian dokumen atau satu slide. `official` null berarti bagian ini belum pernah disetujui. */
 export interface Unit { id: string; official: Content | null; draft: Draft | null; history: Content[] }
-export interface Output { id: string; name: string; type: "doc" | "slides"; units: Unit[] }
+export const outputTypes = ["doc", "slides", "web"] as const;
+/** "web" selalu berisi satu bagian: `body` adalah berkas HTML lengkap. */
+export interface Output { id: string; name: string; type: (typeof outputTypes)[number]; units: Unit[] }
 
 export const taskStatuses = ["todo", "jalan", "review", "selesai"] as const;
 export type TaskStatus = (typeof taskStatuses)[number];
@@ -44,7 +46,7 @@ export interface Run {
   /** Tugas yang diperiksa. Jawabannya ditulis sebagai komentar di sana. */ aboutTaskId?: string;
   /** Balasannya ditaruh di bawah pesan ini. */ replyTo?: string;
   /** Tugasnya dibuat hanya untuk permintaan ini. */ ownTask?: boolean;
-  outputId?: string; unitId?: string; state: RunState; steps: string[]; reply: string; createdAt: number; endedAt?: number;
+  outputId?: string; unitId?: string; state: RunState; steps: string[]; reply: string; /** Bahan yang dipakai untuk menjawab. */ sources?: string[]; createdAt: number; endedAt?: number;
 }
 
 /** `thread` berisi "grup" atau id anggota pemilik thread. */

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { agentRoles, hues, priorities, taskStatuses, taskTypes } from "./types";
+import { agentRoles, hues, priorities, taskStatuses, taskTypes, outputTypes } from "./types";
 
 const id = z.string().min(1).max(64);
 const line = (max: number) => z.string().trim().min(1).max(max);
@@ -44,7 +44,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draft.approve"), outputId: id, unitId: id }),
   z.object({ type: z.literal("draft.reject"), outputId: id, unitId: id }),
   z.object({ type: z.literal("unit.restore"), outputId: id, unitId: id }),
-  z.object({ type: z.literal("output.add"), name: line(60), kind: z.enum(["doc", "slides"]) }),
+  z.object({ type: z.literal("output.add"), name: line(60), kind: z.enum(outputTypes) }),
   z.object({ type: z.literal("task.add"), task: taskPatch.required({ title: true, owner: true }) }),
   z.object({ type: z.literal("task.update"), taskId: id, patch: taskPatch }),
   z.object({ type: z.literal("task.delete"), taskId: id }),

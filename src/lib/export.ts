@@ -25,3 +25,4 @@ export function toIcs(p: Project, tasks: Task[]) {
 }
 export const downloadTable = (p: Project, tasks: Task[]) => download(`tugas-${fileName(p)}.csv`, "text/csv;charset=utf-8", toCsv(p, tasks));
 export const downloadCalendar = (p: Project, tasks: Task[]) => download(`tenggat-${fileName(p)}.ics`, "text/calendar;charset=utf-8", toIcs(p, tasks));
+export const downloadWeb = (name: string, html: string) => download(`${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.html`, "text/html;charset=utf-8", html);

@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import { ideasFor } from "@/state/ideas";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "./ActorAvatar";
+import { suitedRole } from "./OutputView";
 import { RunCard } from "./RunCard";
 import { Button } from "./ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -13,7 +14,7 @@ import { Textarea } from "./ui/textarea";
 export function AskBar({ outputId, large }: { outputId?: string; large?: boolean }) {
   const { project, me, send, openResult } = useWorkspace();
   const output = project.outputs.find((o) => o.id === outputId);
-  const suited = output && project.agents.find((a) => a.role === (output.type === "doc" ? "penulis" : "desainer"));
+  const suited = output && project.agents.find((a) => a.role === suitedRole[output.type]);
   const [agentId, setAgentId] = useState((suited ?? project.agents[0]).id);
   const [text, setText] = useState("");
   const [dismissed, setDismissed] = useState("");
@@ -28,7 +29,7 @@ export function AskBar({ outputId, large }: { outputId?: string; large?: boolean
     if (!ok) setText(prompt);
   };
   const submit = (e?: FormEvent) => { e?.preventDefault(); void ask(text.trim()); };
-  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : outputId ? ["Tulis bagian risiko", "Periksa bahasanya"] : ideasFor(project);
+  const ideas = output?.type === "slides" ? ["Tambah slide tentang risiko"] : output?.type === "web" ? ["Buat warnanya lebih hangat", "Tambah bagian tanya jawab"] : outputId ? ["Tulis bagian risiko", "Periksa bahasanya"] : ideasFor(project);
 
   return (
     <div className="w-full">

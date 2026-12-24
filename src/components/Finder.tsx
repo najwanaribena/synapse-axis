@@ -1,5 +1,6 @@
 import { codeOf, currentContent, nameOf } from "@/shared";
-import { FileText, MessagesSquare, Presentation, Search, StickyNote } from "lucide-react";
+import { FileText, MessagesSquare, Search, StickyNote } from "lucide-react";
+import { OutputIcon } from "./OutputIcon";
 import { type KeyboardEvent, type ReactNode, useEffect, useState } from "react";
 import { roomName } from "@/state/chat";
 import { useWorkspace } from "@/state/workspace";
@@ -31,7 +32,7 @@ export function Finder({ onView, onUnit, onChat }: { onView: (id: string) => voi
   const words = query.trim().toLowerCase(), has = (s: string) => s.toLowerCase().includes(words);
   const found: Found[] = !open ? [] : [
     ...sections.filter((s) => has(s.name)).map(({ id, name, Icon }) => ({ id, group: "Halaman", label: name, icon: <Icon aria-hidden className="size-4 text-muted-foreground" />, open: () => onView(id) })),
-    ...project.outputs.filter((o) => has(o.name)).map((o) => ({ id: o.id, group: "Dokumen", label: o.name, icon: o.type === "doc" ? <FileText aria-hidden className="size-4 text-muted-foreground" /> : <Presentation aria-hidden className="size-4 text-muted-foreground" />, open: () => onView(o.id) })),
+    ...project.outputs.filter((o) => has(o.name)).map((o) => ({ id: o.id, group: "Dokumen", label: o.name, icon: <OutputIcon type={o.type} className="size-4 text-muted-foreground" />, open: () => onView(o.id) })),
     ...project.tasks.filter((t) => words && has(`${codeOf(project, t)} ${t.title} ${t.description} ${t.blocked}`)).sort((a, b) => Number(has(b.title)) - Number(has(a.title))).slice(0, 6).map((t) => ({ id: t.id, group: "Tugas", label: t.title, snippet: words && !has(`${codeOf(project, t)} ${t.title}`) ? around(has(t.description) ? t.description : t.blocked, words) : undefined, hint: codeOf(project, t), icon: <StatusDot status={t.status} />, open: () => openTask(t.id) })),
     // Isi baru dicari mulai dua huruf, supaya hasilnya tidak penuh oleh kecocokan kebetulan.
     ...(words.length < 2 ? [] : [

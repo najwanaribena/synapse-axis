@@ -71,11 +71,20 @@ export function settleTask(p: Project, taskId: string): Project {
   return mapTask(p, taskId, { status: waiting ? "review" : "selesai" });
 }
 
+/** "Buat website dari proposal" menuju halaman web, bukan proposalnya: yang menentukan adalah benda yang diminta dibuat. */
+const wantedKind = (text: string): Output["type"] | undefined => {
+  const thing = text.match(/\b(?:buat|bikin|susun|rancang|desain|tulis|siap)\w*\s+(?:\S+\s+){0,3}?(slides?|presentasi|website|web|situs|landing|dokumen|proposal|laporan)\b/)?.[1];
+  return !thing ? undefined : /^(slide|presentasi)/.test(thing) ? "slides" : /^(web|situs|landing)/.test(thing) ? "web" : "doc";
+};
+
 function pickOutput(p: Project, agent: Agent, text: string): string | undefined {
   if (agent.role === "reviewer") return undefined;
-  const lower = text.toLowerCase();
+  const lower = text.toLowerCase(), wanted = wantedKind(lower);
+  if (wanted === "web" || (wanted === "slides" && p.outputs.some((o) => o.type === "slides"))) return (p.outputs.find((o) => o.type === wanted && lower.includes(o.name.toLowerCase())) ?? p.outputs.find((o) => o.type === wanted))?.id;
   const named = p.outputs.find((o) => lower.includes(o.name.toLowerCase()));
   if (named) return named.id;
+  const web = p.outputs.find((o) => o.type === "web");
+  if (web && /\b(website|web|situs|landing)(nya)?\b/.test(lower)) return web.id;
   const wantsSlides = agent.role === "desainer" || (agent.role === "umum" && /\bslides?\b|presentasi/.test(lower));
   return (p.outputs.find((o) => o.type === (wantsSlides ? "slides" : "doc")) ?? p.outputs[0])?.id;
 }
@@ -83,6 +92,11 @@ function pickOutput(p: Project, agent: Agent, text: string): string | undefined 
 function startRun(p: Project, actor: ActorId, c: { agentId: ActorId; prompt: string; thread?: string; outputId?: string; unitId?: string; taskId?: string; aboutTaskId?: string; replyTo?: string }): Project {
   const agent = findAgent(p, c.agentId);
   if (!agent) throw new CommandError("Agent ini sudah tidak ada.");
+  // Project baru belum punya halaman web, jadi wadahnya dibuat saat pertama kali diminta.
+  if (!c.outputId && !c.taskId && agent.role !== "reviewer" && wantedKind(c.prompt.toLowerCase()) === "web" && !p.outputs.some((o) => o.type === "web")) {
+    if (p.outputs.length >= LIMITS.outputs) throw new CommandError("Dokumennya sudah terlalu banyak untuk menambah halaman web.");
+    p = { ...p, outputs: [...p.outputs, { id: uid(), name: "Halaman web", type: "web", units: [] }] };
+  }
   if (p.runs.filter(isActive).length >= 10) throw new CommandError("Antrean agent penuh. Tunggu sampai salah satu selesai.");
   if (c.outputId && !p.outputs.some((o) => o.id === c.outputId)) throw new CommandError("Hasil ini sudah tidak ada.");
   const existing = c.taskId ? p.tasks.find((t) => t.id === c.taskId) : undefined;
@@ -251,7 +265,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       if (!draft) throw new CommandError("Draf ini sudah direview.");
       const approve = c.type === "draft.approve";
       const next = mapUnit(p, c.outputId, c.unitId, (u) => approve
-        ? { ...u, official: draft.content, draft: null, history: (u.official ? [...u.history, u.official] : u.history).slice(-LIMITS.history) }
+        ? { ...u, official: draft.content, draft: null, history: (u.official ? [...u.history, u.official] : u.history).slice(-(p.outputs.find((o) => o.id === c.outputId)?.type === "web" ? 3 : LIMITS.history)) }
         : u.official ? { ...u, draft: null } : null);
       return log(settleTask(next, draft.taskId), actor, `${approve ? "menyetujui" : "menolak draf"} ${draft.content.heading}`);
     }

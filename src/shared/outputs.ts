@@ -6,13 +6,23 @@ export interface ChangedUnit { unitId: string; content: Content }
 
 /** Id bagian ikut ditulis di judul ("## Anggaran {#abc}") supaya bagian tetap dikenali walau judulnya diganti. */
 export function serializeOutput(o: Output): string {
+  if (o.type === "web") return o.units[0] ? currentContent(o.units[0]).body : "";
   if (o.type === "slides") return JSON.stringify(o.units.map((u) => ({ id: u.id, ...currentContent(u) })), null, 2);
   return o.units.map((u) => { const c = currentContent(u); return `## ${c.heading} {#${u.id}}\n\n${c.body}`; }).join("\n\n") + "\n";
 }
 
 const slideSchema = z.array(z.object({ id: z.string().optional(), layout: z.enum(layouts).catch("poin"), heading: z.string().trim().min(1).max(200), body: z.string().max(3000).default("") })).max(40);
 
+const MAX_WEB = 120_000;
+function parseWeb(text: string): Content[] {
+  const body = text.trim().replace(/^```\w*\n|\n```$/g, "");
+  if (!body) return [];
+  if (body.length > MAX_WEB || !/<(!doctype|html|body)\b/i.test(body)) throw new Error("Berkas ini bukan halaman HTML.");
+  return [{ heading: body.match(/<title>([^<]{1,200})<\/title>/i)?.[1].trim() || "Halaman web", body }];
+}
+
 function parse(type: Output["type"], text: string): (Content & { id?: string })[] {
+  if (type === "web") return parseWeb(text);
   if (type === "slides") return slideSchema.parse(JSON.parse(text.trim().replace(/^```\w*\n|\n```$/g, "") || "[]"));
   const units: (Content & { id?: string })[] = [];
   let fenced = false;
@@ -29,7 +39,7 @@ function parse(type: Output["type"], text: string): (Content & { id?: string })[
 export function diffOutput(o: Output, text: string): ChangedUnit[] {
   const used = new Set<string>();
   return parse(o.type, text).flatMap(({ id, ...content }) => {
-    const unit = o.units.find((u) => !used.has(u.id) && u.id === id) ?? o.units.find((u) => !used.has(u.id) && currentContent(u).heading.toLowerCase() === content.heading.toLowerCase());
+    const unit = o.type === "web" ? o.units[0] : o.units.find((u) => !used.has(u.id) && u.id === id) ?? o.units.find((u) => !used.has(u.id) && currentContent(u).heading.toLowerCase() === content.heading.toLowerCase());
     if (!unit) return [{ unitId: uid(), content }];
     used.add(unit.id);
     const now = currentContent(unit);
