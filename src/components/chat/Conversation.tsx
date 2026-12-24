@@ -3,8 +3,10 @@ import { ArrowUp, AtSign, BookmarkPlus, Ellipsis, ListPlus, MessageSquareReply, 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { timeAgo } from "@/lib/dates";
 import { type ChatProps, roomName, useMarkRead } from "@/state/chat";
+import { usePresence } from "@/state/presence";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
+import { PresenceAvatar } from "../PresenceAvatar";
 import { RunCard } from "../RunCard";
 import { NewTask } from "../tasks/NewTask";
 import { Button } from "../ui/button";
@@ -23,7 +25,7 @@ function Text({ project, text }: { project: Project; text: string }) {
 interface ItemProps { message: Message; replies?: Message[]; onReply?: () => void; onSave: (text: string) => void; onTask: (text: string) => void }
 
 function Item({ message, replies = [], onReply, onSave, onTask }: ItemProps) {
-  const { project, me, send, openResult } = useWorkspace();
+  const { project, me, send, openResult } = useWorkspace(), { status } = usePresence()(message.from);
   const run = message.runId ? project.runs.find((r) => r.id === message.runId) : undefined;
   if (message.event) return <li className="text-center text-sm text-muted-foreground">{message.text} · {timeAgo(message.at)}</li>;
   const asked = run && !project.messages.some((m) => m.text === run.prompt && m.thread === message.thread);
@@ -31,9 +33,9 @@ function Item({ message, replies = [], onReply, onSave, onTask }: ItemProps) {
   const name = nameOf(project, message.from), canDelete = message.from === me.id || me.role === "Ketua";
   return (
     <li className="group/item flex gap-3 text-[0.9375rem]">
-      <ActorAvatar project={project} id={message.from} size="default" />
+      <PresenceAvatar id={message.from} />
       <div className="min-w-0 flex-1">
-        <div className="flex min-h-7 items-center gap-2"><span className="truncate font-semibold">{name}</span><span className="shrink-0 text-xs text-muted-foreground">{timeAgo(message.at)}</span>
+        <div className="flex min-h-7 items-center gap-2"><span className="truncate font-semibold">{name}</span>{status && <span title={status.text} className="-ml-0.5 shrink-0 text-sm">{status.emoji}<span className="sr-only"> {status.text}</span></span>}<span className="shrink-0 text-xs text-muted-foreground">{timeAgo(message.at)}</span>
           {content && <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon-xs" aria-label={`Tindakan untuk pesan ${name}: ${content.slice(0, 40)}`} className="ml-auto text-muted-foreground pointer-coarse:size-9"><Ellipsis /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">

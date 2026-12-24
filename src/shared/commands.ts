@@ -3,7 +3,9 @@ import { agentRoles, hues, priorities, taskStatuses, taskTypes } from "./types";
 
 const id = z.string().min(1).max(64);
 const line = (max: number) => z.string().trim().min(1).max(max);
-const date = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+/** Kosong, atau tanggal yang benar-benar ada di abad ini. */
+export const isDate = (v: string) => { const at = /^20\d\d-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00Z`) : null; return !!at && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v); };
+const date = z.string().refine((v) => !v || isDate(v), "Tanggalnya belum benar.");
 
 export const taskPatch = z.object({
   title: line(120), description: z.string().max(4000), owner: id, status: z.enum(taskStatuses), priority: z.enum(priorities),

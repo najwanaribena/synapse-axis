@@ -3,6 +3,11 @@ export type ActorId = string;
 
 export interface Member { id: ActorId; name: string; role: "Ketua" | "Anggota"; color: string; /** Alamat foto profil. */ photo?: string }
 
+/** Status yang ditulis orangnya sendiri. `until` adalah waktu hilangnya, atau 0 kalau menunggu dihapus. */
+export interface Status { emoji: string; text: string; until: number }
+/** Keadaan satu anggota saat ini. `view` kosong kalau sedang membuka project lain, dan `seen` 0 kalau belum pernah tercatat. */
+export interface Presence { id: ActorId; online: boolean; view?: string; seen: number; status: Status | null }
+
 export const agentRoles = ["umum", "penulis", "desainer", "reviewer"] as const;
 export type AgentRole = (typeof agentRoles)[number];
 export interface Agent { id: ActorId; handle: string; name: string; role: AgentRole; instruction: string }

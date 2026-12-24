@@ -3,7 +3,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Link } from "wouter";
 import { type InviteMethod, useWorkspace } from "@/state/workspace";
-import { ActorAvatar } from "./ActorAvatar";
+import { usePresence } from "@/state/presence";
+import { PresenceAvatar } from "./PresenceAvatar";
 import { FormDialog } from "./FormDialog";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/dialog";
@@ -30,17 +31,17 @@ const Access = ({ invite, locked }: { invite: InviteMethod; locked: boolean }) =
 
 /** Undangan dan daftar anggota. Ketua juga bisa menyerahkan perannya atau mengeluarkan orang dari sini. */
 export function Team() {
-  const { project, me, online, invite, send } = useWorkspace();
+  const { project, me, invite, send } = useWorkspace(), of = usePresence();
   const [asking, setAsking] = useState<{ id: string; lead: boolean } | null>(null);
   const { open } = invite;
-  const active = new Set(online.map((o) => o.id)), target = project.members.find((m) => m.id === asking?.id);
+  const target = project.members.find((m) => m.id === asking?.id);
   return (
     <>
       <Access invite={invite} locked={me.role !== "Ketua"} />
       <InviteForm invite={invite} />
       <ul aria-label="Anggota tim" className="-mx-1 mt-3 max-h-[45vh] overflow-y-auto">
         {project.members.map((m) => (
-          <li key={m.id} className="flex min-h-12 items-center gap-3 px-1"><ActorAvatar project={project} id={m.id} size="default" /><span className="min-w-0 flex-1 truncate font-medium">{m.name}{m.id === me.id && <span className="font-normal text-muted-foreground"> (kamu)</span>}</span><span className="text-sm text-muted-foreground">{active.has(m.id) ? `${m.role}, online` : m.role}</span>
+          <li key={m.id} className="flex min-h-12 items-center gap-3 px-1"><PresenceAvatar id={m.id} /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-medium">{m.name}{m.id === me.id && <span className="font-normal text-muted-foreground"> (kamu)</span>}</span><span className="block truncate text-sm text-muted-foreground">{of(m.id).status ? `${of(m.id).status!.emoji} ${of(m.id).status!.text} · ` : ""}{of(m.id).text}</span></span><span className="shrink-0 text-sm text-muted-foreground">{m.role}</span>
             {me.role === "Ketua" && m.id !== me.id && (
               <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon-sm" aria-label={`Atur ${m.name}`}><Ellipsis /></Button></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52"><DropdownMenuItem onSelect={() => setAsking({ id: m.id, lead: true })}><Crown /> Jadikan Ketua</DropdownMenuItem>{!open && <DropdownMenuItem variant="destructive" onSelect={() => setAsking({ id: m.id, lead: false })}><UserMinus /> Keluarkan</DropdownMenuItem>}</DropdownMenuContent>

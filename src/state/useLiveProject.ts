@@ -1,4 +1,4 @@
-import { apply, type Command, type Project, upgrade } from "@/shared";
+import { apply, type Command, type Presence, type Project, upgrade } from "@/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
@@ -7,7 +7,7 @@ type Status = "memuat" | "tersambung" | "terputus" | "tidak-ada";
 
 export function useLiveProject(id: string, userId: string, view: string) {
   const [project, setProject] = useState<Project | null>(null);
-  const [online, setOnline] = useState<{ id: string; view: string }[]>([]);
+  const [people, setPeople] = useState<Presence[]>([]);
   const [status, setStatus] = useState<Status>("memuat");
   const socket = useRef<WebSocket | null>(null);
   const latestView = useRef(view);
@@ -22,19 +22,20 @@ export function useLiveProject(id: string, userId: string, view: string) {
       ws.onmessage = (e) => {
         const message = JSON.parse(e.data);
         if (message.type === "project") setProject(upgrade(message.project));
-        else if (message.type === "presence") setOnline(message.online);
+        else if (message.type === "presence") setPeople(message.people);
         else if (message.type === "deleted") { stopped = true; setStatus("tidak-ada"); }
       };
       ws.onclose = () => {
         if (stopped) return;
-        setStatus("terputus"); setOnline([]);
-        timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 15_000));
+        setStatus("terputus");
+        timer = setTimeout(start, Math.min(1000 * 2 ** retry++, 15_000));
       };
     };
     // Cek akses dulu, karena WebSocket tidak bisa memberi tahu alasan penolakan.
     const start = () => api(`/projects/${id}`).then(() => { if (!stopped) connect(); }).catch((e) => {
       if (stopped) return;
-      if (e instanceof ApiError && (e.status === 404 || e.status === 401)) return setStatus("tidak-ada");
+      if (e instanceof ApiError && e.status === 404) return setStatus("tidak-ada");
+      if (e instanceof ApiError && e.status === 401) return location.reload(); // Sesinya habis: halaman masuk muncul, lalu kembali ke sini.
       setStatus("terputus");
       timer = setTimeout(start, Math.min(1000 * 2 ** retry++, 15_000));
     });
@@ -54,5 +55,5 @@ export function useLiveProject(id: string, userId: string, view: string) {
     }
   }, [id, userId]);
 
-  return { project, online, status, send };
+  return { project, people, status, send };
 }

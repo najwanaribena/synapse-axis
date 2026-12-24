@@ -1,13 +1,12 @@
 import { Emblem } from "./Emblem";
 import { isChannel, type Project } from "@/shared";
-import { ChevronLeft, Menu, MessagesSquare, Settings2, UserPlus } from "lucide-react";
+import { ChevronLeft, Menu, MessagesSquare, Settings2, SmilePlus, UserPlus } from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { useAppLook } from "@/lib/theme";
 import { useTitle } from "@/lib/useTitle";
 import { useMedia } from "@/lib/useMedia";
 import type { Place } from "@/state/chat";
 import { type Workspace, WorkspaceContext } from "@/state/workspace";
-import { ActorAvatar } from "./ActorAvatar";
 import { AgentRoom } from "./AgentRoom";
 import { AppSidebar, sections, useBadge, useSection } from "./AppSidebar";
 import { AskBar } from "./AskBar";
@@ -24,9 +23,11 @@ import { type Focus, OutputView } from "./OutputView";
 import { ReportPage } from "./ReportPage";
 import { ProjectGeneral, ProjectPeople } from "./settings/ProjectSettings";
 import { groupIcons, Settings, type SettingsGroup } from "./settings/Settings";
+import { StatusDialog } from "./StatusDialog";
 import { TasksPage } from "./tasks/TasksPage";
 import { TaskSheet } from "./tasks/TaskSheet";
 import { TeamDialog } from "./TeamDialog";
+import { TeamFaces } from "./TeamFaces";
 import { ThemeToggle } from "./ThemeToggle";
 import { Button } from "./ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
@@ -58,7 +59,7 @@ interface Props extends Omit<Workspace, "openResult" | "openTask"> { view: strin
 
 export function WorkspaceShell({ view, onView, projects, menu, banner, org, settings, onDelete, ...base }: Props) {
   useAppLook();
-  const { project, online, me } = base;
+  const { project, people, me } = base;
   const wide = useMedia("(min-width: 768px)"), dockChat = useMedia("(min-width: 1180px)");
   const [focus, setFocus] = useState<Focus | null>(null);
   // Tautan dari luar project bisa langsung membuka satu tugas.
@@ -67,7 +68,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
   const [chatOpen, setChatOpen] = useState(false);
   const [chatPlace, setPlace] = useState<Place>({ thread: "grup", list: true });
   const [camera, setCamera] = useState(false);
-  const [teamOpen, setTeamOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false), [statusOpen, setStatusOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const output = project.outputs.find((o) => o.id === view);
 
@@ -86,11 +87,9 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
       onView(target.id);
       if (!dockChat) setChatOpen(false);
     },
-  }), [project, online, me, base.send, base.invite, dockChat]);
+  }), [project, people, me, base.send, base.invite, dockChat]);
 
-  const onlineIds = new Set(online.map((o) => o.id));
-  const team = [...project.members].sort((a, b) => Number(onlineIds.has(b.id)) - Number(onlineIds.has(a.id)));
-  const sidebar = <AppSidebar org={org} view={view} onView={openView} menu={menu} projects={<>
+  const sidebar = <AppSidebar org={org} view={view} onView={openView} menu={<><DropdownMenuItem onSelect={() => setStatusOpen(true)}><SmilePlus /> Atur status</DropdownMenuItem>{menu}</>} projects={<>
     <DropdownMenuItem onSelect={() => setTeamOpen(true)}><UserPlus /> Undang anggota</DropdownMenuItem>
     <DropdownMenuItem onSelect={() => openView("project")}><Settings2 /> Pengaturan project</DropdownMenuItem>
     <DropdownMenuSeparator />{projects}
@@ -101,7 +100,6 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
   ] }, ...(settings.org ? [settings.org] : [])];
   const group = settingGroups.find((g) => g.items.some((i) => i.id === view)), setting = group?.items.find((i) => i.id === view);
   useTitle(output?.name ?? innerNames[view] ?? (isSettings(view) ? "Pengaturan" : sections.find((s) => s.id === view)?.name), setting?.label, group ? group.name : project.name);
-  const faces = <ul aria-label="Anggota tim" className="hidden -space-x-1.5 px-1 @4xl:flex">{team.slice(0, 5).map((m) => <li key={m.id} title={`${m.name}, ${m.role}${onlineIds.has(m.id) ? ", sedang online" : ""}`} className={`rounded-full ring-2 ${onlineIds.has(m.id) ? "ring-[#2c9a5b]" : "ring-background"}`}><ActorAvatar project={project} id={m.id} size="default" /><span className="sr-only">{m.name}{onlineIds.has(m.id) && ", sedang online"}</span></li>)}</ul>;
   const openNotes = () => { if (!dockChat) setChatOpen(false); openView("catatan"); };
   const panelOpen = chatOpen && view !== "obrolan";
   const chat = <ChatPanel place={place} go={setPlace} onClose={() => setChatOpen(false)} onOpenNotes={openNotes} />;
@@ -117,7 +115,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
             {output ? <Button variant="ghost" onClick={() => openView("dokumen")}><ChevronLeft /> Dokumen</Button> : !wide && <p className="min-w-0 truncate px-1 text-base font-semibold"><Emblem of={project} /> {project.name}</p>}
             <div className={output || !wide ? "ml-auto shrink-0" : ""}><Finder onView={openView} onUnit={(outputId, unitId) => { onView(outputId); setFocus({ unitId }); }} onChat={(thread, root) => { setPlace({ thread, root }); openView("obrolan"); }} /></div>
             <div className="flex shrink-0 items-center gap-1.5 md:ml-auto">
-            {faces}
+            <TeamFaces onTeam={() => setTeamOpen(true)} onStatus={() => setStatusOpen(true)} />
             {wide && <Button variant="outline" aria-label="Undang anggota" onClick={() => setTeamOpen(true)}><UserPlus /><span className="hidden @4xl:inline">Undang</span></Button>}
             {wide && <ThemeToggle />}
             <Notices onOpen={({ taskId: id, view: target, thread, root }) => { if (target === "obrolan") { setPlace({ thread: thread ?? "grup", root }); openView("obrolan"); } else if (id && project.tasks.some((t) => t.id === id)) { target ? workspace.openResult(id) : setTaskId(id); } else if (target) openView(target); }} />
@@ -136,6 +134,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
         )}
       </div>
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} />
+      {statusOpen && <StatusDialog onClose={() => setStatusOpen(false)} />}
       <TaskSheet taskId={taskId} onClose={() => setTaskId(null)} />
     </WorkspaceContext>
   );

@@ -6,7 +6,7 @@ export const uid = () => crypto.randomUUID();
 /** Kesalahan yang pesannya aman ditampilkan ke pengguna. */
 export class CommandError extends Error {}
 
-const LIMITS = { messages: 400, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 10, history: 10, sprints: 40, rules: 20, channels: 20 };
+const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 10, history: 10, sprints: 40, rules: 20, channels: 20 };
 
 export const findAgent = (p: Project, id: ActorId) => p.agents.find((a) => a.id === id);
 export const nameOf = (p: Project, id: ActorId) => p.members.find((m) => m.id === id)?.name ?? findAgent(p, id)?.name ?? "Mantan anggota";
@@ -30,7 +30,24 @@ export const mapOutput = (p: Project, id: string, f: (o: Output) => Output): Pro
 export const mapUnit = (p: Project, outputId: string, unitId: string, f: (u: Unit) => Unit | null): Project =>
   mapOutput(p, outputId, (o) => ({ ...o, units: o.units.flatMap((u) => (u.id === unitId ? f(u) ?? [] : u)) }));
 export const addMessage = (p: Project, thread: string, from: ActorId, text: string, extra: Pick<Message, "runId" | "replyTo" | "event"> = {}): Project =>
-  ({ ...p, messages: [...p.messages, { id: uid(), thread, from, text, at: Date.now(), ...extra }].slice(-LIMITS.messages) });
+  trimMessages({ ...p, messages: [...p.messages, { id: uid(), thread, from, text, at: Date.now(), ...extra }] });
+/** Yang paling lama dibuang bersama balasannya, supaya tidak ada balasan tanpa pesan asal. */
+function trimMessages(p: Project): Project {
+  if (p.messages.length <= LIMITS.messages) return p;
+  const gone = new Set(p.messages.slice(0, -LIMITS.messages).map((m) => m.id));
+  return { ...p, messages: p.messages.filter((m) => !gone.has(m.id) && !gone.has(m.replyTo ?? "")) };
+}
+/** Riwayat pekerjaan yang lama dibuang, tetapi jawabannya dipindahkan ke pesannya supaya obrolan tidak menjadi kosong. */
+function trimRuns(p: Project): Project {
+  if (p.runs.length <= LIMITS.runs) return p;
+  const gone = new Map(p.runs.slice(0, -LIMITS.runs).map((r) => [r.id, r.state === "dibatalkan" ? "Pekerjaan ini dibatalkan." : r.reply || "Selesai."]));
+  return { ...p, runs: p.runs.slice(-LIMITS.runs), messages: p.messages.map((m) => { const text = m.runId && gone.get(m.runId); return text ? { ...m, text, runId: undefined } : m; }) };
+}
+export const removeTask = (p: Project, id: string): Project => ({ ...p, tasks: p.tasks.filter((t) => t.id !== id).map((t) => ({ ...t, epicId: t.epicId === id ? "" : t.epicId, dependsOn: t.dependsOn.filter((d) => d !== id) })) });
+/** Tugas yang dibuat otomatis untuk satu permintaan, dan belum diisi apa pun oleh tim. */
+export const isScratch = (p: Project, run: Run) => { const task = p.tasks.find((t) => t.id === run.taskId); return run.ownTask && !!task && !task.comments.length && !task.checklist.length; };
+/** Permintaan yang batal atau gagal tidak meninggalkan tugas di papan, kecuali tugasnya memang sudah ada. */
+export const releaseTask = (p: Project, run: Run): Project => (isScratch(p, run) ? removeTask(p, run.taskId) : mapTask(p, run.taskId, { status: "todo" }));
 
 export function newTask(values: TaskPatch & { title: string; owner: ActorId }, requestedBy: ActorId): Task {
   return { id: uid(), no: 0, type: "task", epicId: "", sprintId: "", description: "", status: "todo", priority: "sedang", start: "", due: "", blocked: "", dependsOn: [], checklist: [], comments: [], requestedBy, ...values };
@@ -77,12 +94,12 @@ function startRun(p: Project, actor: ActorId, c: { agentId: ActorId; prompt: str
   const task = existing ?? { ...newTask({ title, owner: agent.id }, actor), outputId, unitId: c.unitId, status: "jalan" as const };
   const run: Run = { id: uid(), agentId: agent.id, taskId: task.id, requestedBy: actor, thread: c.thread ?? "grup", prompt: c.prompt, outputId, unitId: c.unitId, aboutTaskId: c.aboutTaskId, replyTo: c.replyTo, ownTask: !existing, state: "antre", steps: [], reply: "", createdAt: Date.now() };
   const listed = existing ? mapTask(p, task.id, { owner: agent.id, status: "jalan", outputId }) : addTasks(p, [task]);
-  const next: Project = { ...listed, runs: [...p.runs, run].slice(-LIMITS.runs) };
+  const next = trimRuns({ ...listed, runs: [...p.runs, run] });
   return addMessage(next, run.thread, agent.id, "", { runId: run.id, replyTo: c.replyTo });
 }
 
 export function mentionedAgent(p: Project, text: string): Agent | undefined {
-  const handles = [...text.matchAll(/@([\w-]+)/g)].map((m) => m[1].toLowerCase());
+  const handles = [...text.matchAll(/(?<![\w.])@([\w-]+)/g)].map((m) => m[1].toLowerCase());
   return p.agents.find((a) => handles.includes(a.handle));
 }
 
@@ -149,6 +166,16 @@ function change(p: Project, actor: ActorId, c: Command): Project {
     if (t.type === "epic" && (t.epicId || t.sprintId)) throw new CommandError("Kelompok tidak bisa dimasukkan ke sprint atau kelompok lain.");
     if (t.sprintId && getSprint(t.sprintId).state === "selesai" && p.tasks.find((x) => x.id === t.id)?.sprintId !== t.sprintId) throw new CommandError("Sprint ini sudah selesai.");
   };
+  const checkSpan = (t: Task) => { if (t.start && t.due && t.start > t.due) throw new CommandError("Tanggal mulai harus sebelum tenggat."); };
+  /** Tugas yang saling menunggu tidak akan pernah bisa dimulai. */
+  const checkWaits = (t: Task) => {
+    if (t.dependsOn.includes(t.id)) throw new CommandError("Tugas tidak bisa menunggu dirinya sendiri.");
+    const seen = new Set<string>(), queue = [...t.dependsOn];
+    for (let id = queue.pop(); id; id = queue.pop()) {
+      if (id === t.id) throw new CommandError("Tugas itu juga menunggu tugas ini, jadi keduanya tidak bisa saling menunggu.");
+      if (!seen.has(id)) { seen.add(id); queue.push(...(p.tasks.find((x) => x.id === id)?.dependsOn ?? [])); }
+    }
+  };
   const checkDates = (start: string, end: string) => { if (start > end) throw new CommandError("Tanggal mulai harus sebelum tanggal selesai."); };
   const room = (list: unknown[], limit: number) => { if (list.length >= limit) throw new CommandError(`Batasnya ${limit}. Hapus yang tidak dipakai dulu.`); };
 
@@ -207,6 +234,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
     case "run.start": {
       const agent = findAgent(p, c.agentId);
       const thread = c.thread ?? "grup";
+      if (!isChannel(p, thread) && !p.members.some((m) => m.id === thread)) throw new CommandError("Obrolan ini sudah tidak ada.");
       const next = c.taskId || !agent ? p : addMessage(p, thread, actor, `@${agent.handle} ${c.prompt}`);
       return startRun(next, actor, { ...c, thread });
     }
@@ -215,7 +243,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       if (!run || !isActive(run)) throw new CommandError("Pekerjaan ini sudah berhenti.");
       if (run.requestedBy !== actor) leaderOnly();
       const next: Project = { ...p, runs: p.runs.map((r) => (r.id === run.id ? { ...r, state: "dibatalkan", endedAt: Date.now() } : r)) };
-      return log(mapTask(next, run.taskId, { status: "todo" }), actor, `membatalkan pekerjaan ${nameOf(p, run.agentId)}`);
+      return log(releaseTask(next, run), actor, `membatalkan pekerjaan ${nameOf(p, run.agentId)}`);
     }
     case "draft.approve": case "draft.reject": {
       leaderOnly();
@@ -238,16 +266,16 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       return log({ ...p, outputs: [...p.outputs, { id: uid(), name: c.name, type: c.kind, units: [] }] }, actor, `membuat ${c.name}`);
     case "task.add":
       room(p.tasks, LIMITS.tasks); knownActor(c.task.owner);
-      { const task = newTask(c.task, actor); checkPlace(task); return log(addTasks(p, [task]), actor, task.type === "epic" ? `membuat kelompok "${task.title}"` : `memberi tugas "${task.title}" ke ${nameOf(p, task.owner)}`); }
+      { const task = { ...newTask(c.task, actor), ...(c.task.status === "selesai" && { doneAt: Date.now() }) }; checkPlace(task); checkWaits(task); checkSpan(task); return log(addTasks(p, [task]), actor, task.type === "epic" ? `membuat kelompok "${task.title}"` : `memberi tugas "${task.title}" ke ${nameOf(p, task.owner)}`); }
     case "task.update": {
       const task = getTask(c.taskId);
       if (c.patch.owner) knownActor(c.patch.owner);
-      if (c.patch.dependsOn?.includes(task.id)) throw new CommandError("Tugas tidak bisa menunggu dirinya sendiri.");
       const next = { ...task, ...c.patch };
       if (c.patch.type && c.patch.type !== task.type && task.type === "epic" && p.tasks.some((t) => t.epicId === task.id)) throw new CommandError("Kelompok ini masih berisi tugas. Pindahkan tugasnya dulu.");
       if (next.type === "epic") { next.epicId = ""; next.sprintId = ""; }
       checkPlace(next);
-      if (next.start && next.due && next.start > next.due) throw new CommandError("Tanggal mulai harus sebelum tenggat.");
+      checkSpan(next);
+      if (c.patch.dependsOn) checkWaits(next);
       if (c.patch.status && c.patch.status !== "review" && task.status === "review" && p.outputs.some((o) => o.units.some((u) => u.draft?.taskId === task.id))) throw new CommandError("Tugas ini punya draf. Setujui atau tolak drafnya dulu.");
       if (c.patch.status === "selesai") next.blocked = "";
       const moved = c.patch.status && c.patch.status !== task.status;
@@ -259,7 +287,7 @@ function change(p: Project, actor: ActorId, c: Command): Project {
       if (task.requestedBy !== actor) leaderOnly();
       if (p.runs.some((r) => r.taskId === task.id && isActive(r))) throw new CommandError("Batalkan dulu pekerjaan agent di tugas ini.");
       if (p.outputs.some((o) => o.units.some((u) => u.draft?.taskId === task.id))) throw new CommandError("Tugas ini punya draf. Setujui atau tolak drafnya dulu.");
-      return log({ ...p, tasks: p.tasks.filter((t) => t.id !== task.id).map((t) => ({ ...t, epicId: t.epicId === task.id ? "" : t.epicId, dependsOn: t.dependsOn.filter((d) => d !== task.id) })) }, actor, `menghapus tugas "${task.title}"`);
+      return log(removeTask(p, task.id), actor, `menghapus tugas "${task.title}"`);
     }
     case "task.comment": {
       const task = getTask(c.taskId);

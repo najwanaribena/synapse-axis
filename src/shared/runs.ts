@@ -1,4 +1,4 @@
-import { addTasks, log, mapOutput, mapTask, nameOf, newTask, settleTask, uid } from "./apply";
+import { addTasks, isScratch, log, mapOutput, mapTask, nameOf, newTask, releaseTask, removeTask, settleTask, uid } from "./apply";
 import { notify } from "./notices";
 import type { ChangedUnit } from "./outputs";
 import type { ActorId, Priority, Project, Run } from "./types";
@@ -43,15 +43,15 @@ export function finishRun(p: Project, id: string, result: RunResult): Project {
     next = log(next, run.agentId, `membagi pekerjaan menjadi ${result.tasks.length} tugas`);
   }
   // Pertanyaan biasa cukup dijawab di obrolan, jadi tugas sementaranya tidak ditinggal di papan.
-  const answered = run.ownTask && !result.changes.length && !result.tasks.length;
-  next = answered ? { ...next, tasks: next.tasks.filter((t) => t.id !== run.taskId) } : settleTask(next, run.taskId);
+  const answered = isScratch(next, run) && !result.changes.length && !result.tasks.length;
+  next = answered ? removeTask(next, run.taskId) : settleTask(next, run.taskId);
   return notify(p, next, run.agentId);
 }
 
 export function failRun(p: Project, id: string, reason: string): Project {
   const run = p.runs.find((r) => r.id === id && (r.state === "jalan" || r.state === "antre"));
   if (!run) return p;
-  const next = mapTask(patchRun(p, id, { state: "gagal", reply: reason, endedAt: Date.now() }), run.taskId, { status: "todo" });
+  const next = releaseTask(patchRun(p, id, { state: "gagal", reply: reason, endedAt: Date.now() }), run);
   return log(next, run.agentId, `gagal mengerjakan permintaan ${nameOf(p, run.requestedBy)}`);
 }
 

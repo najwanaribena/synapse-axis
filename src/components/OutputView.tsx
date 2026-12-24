@@ -140,7 +140,10 @@ function EmptyOutput({ output }: { output: Output }) {
   const { project, send } = useWorkspace();
   const [prompt, setPrompt] = useState("");
   const agent = project.agents.find((a) => a.role === (output.type === "doc" ? "penulis" : "desainer")) ?? project.agents[0];
-  const run = project.runs.find((r) => r.outputId === output.id && isActive(r));
+  const run = project.runs.find((r) => r.outputId === output.id && isActive(r)), last = project.runs.findLast((r) => r.outputId === output.id);
+  const failed = last?.state === "gagal" ? last : undefined;
+  // Permintaan yang gagal dikembalikan ke kotaknya, supaya tidak perlu ditulis ulang.
+  useEffect(() => { if (failed) setPrompt((now) => now || failed.prompt); }, [failed?.id]);
   const submit = async (e: FormEvent) => { e.preventDefault(); if (prompt.trim() && await send({ type: "run.start", agentId: agent.id, prompt: prompt.trim(), outputId: output.id })) setPrompt(""); };
   if (run) return (
     <div>
@@ -152,6 +155,7 @@ function EmptyOutput({ output }: { output: Output }) {
     <form onSubmit={submit} className="tile p-4">
       <h2 className="font-semibold">Mau diisi apa?</h2>
       <p className="mt-1 mb-3 text-sm text-muted-foreground">Ceritakan isi yang kamu mau. {agent.name} menulis draf pertamanya dari Catatan tim.</p>
+      {last?.reply && <p role="status" className={`mb-3 rounded-xl px-3 py-2.5 text-sm whitespace-pre-line ${failed ? "bg-tag-red text-tag-red-ink" : "bg-ai"}`}>{last.reply}</p>}
       <Textarea aria-label="Isi yang kamu mau" rows={3} maxLength={4000} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={output.type === "doc" ? "Misalnya: proposal seminar satu hari untuk 100 peserta" : "Misalnya: 5 slide untuk meyakinkan sponsor"} />
       <Button type="submit" className="mt-3" disabled={!prompt.trim()}>Buat draf pertama</Button>
     </form>

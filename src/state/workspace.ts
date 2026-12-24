@@ -1,4 +1,4 @@
-import type { Command, Member, Project } from "@/shared";
+import type { Command, Member, Presence, Project } from "@/shared";
 import { createContext, useContext } from "react";
 
 /** Mengajak orang ke project. Hanya orang di organisasinya yang bisa diajak, dan `suggest` berisi yang belum ikut. */
@@ -13,7 +13,8 @@ export interface Workspace {
   me: Member;
   /** Mengirim perubahan. Hasilnya false kalau ditolak; pesannya sudah ditampilkan ke pengguna. */
   send: (command: Command) => Promise<boolean>;
-  online: { id: string; view: string }[];
+  /** Siapa yang online dan status mereka. Dibaca lewat `usePresence`. */
+  people: Presence[];
   /** Membuka hasil dari sebuah tugas, langsung di bagian yang berubah. */
   openResult: (taskId: string) => void;
   openTask: (taskId: string) => void;

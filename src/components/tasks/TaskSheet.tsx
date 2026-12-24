@@ -1,6 +1,6 @@
-import { codeOf, findAgent, type Hue, hues, isActive, nameOf, priorities, type Task, type TaskPatch, taskStatuses, uid } from "@/shared";
+import { codeOf, findAgent, type Hue, hues, isActive, isDate, nameOf, priorities, type Task, type TaskPatch, taskStatuses, uid } from "@/shared";
 import { ChevronRight, Play, Plus, Trash2, X } from "lucide-react";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { timeAgo } from "@/lib/dates";
 import { useWorkspace } from "@/state/workspace";
@@ -22,8 +22,18 @@ const quiet = "w-full border-transparent bg-transparent shadow-none hover:bg-acc
 /** Teks disimpan saat kolom ditinggalkan, supaya tidak mengirim perubahan di tiap ketikan. */
 function LazyText({ value, onSave, multiline, className, ...rest }: { value: string; onSave: (v: string) => void; multiline?: boolean; className?: string; "aria-label": string; placeholder?: string; maxLength?: number }) {
   const [text, setText] = useState<string | null>(null);
-  const props = { ...rest, className, value: text ?? value, onChange: (e: { target: { value: string } }) => setText(e.target.value), onBlur: () => { if (text !== null && text.trim() !== value) onSave(text.trim()); setText(null); } };
+  const save = () => { if (text !== null && text.trim() !== value) onSave(text.trim()); }, latest = useRef(save);
+  latest.current = save;
+  // Panel yang ditutup dengan Escape langsung hilang tanpa sempat meninggalkan kolomnya.
+  useEffect(() => () => latest.current(), []);
+  const props = { ...rest, className, value: text ?? value, onChange: (e: { target: { value: string } }) => setText(e.target.value), onBlur: () => { save(); setText(null); } };
   return multiline ? <Textarea rows={3} {...props} /> : <Input {...props} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
+}
+
+/** Saat tahunnya diketik, isinya sempat menjadi tahun 0002, jadi hanya tanggal yang sudah lengkap yang disimpan. */
+function DateInput({ value, onSave, ...rest }: { value: string; onSave: (v: string) => void; "aria-label": string; min?: string; max?: string }) {
+  const [text, setText] = useState<string | null>(null);
+  return <Input {...rest} type="date" className={quiet} value={text ?? value} onBlur={() => setText(null)} onChange={(e) => { const v = e.target.value; setText(v); if (v !== value && (!v || isDate(v))) onSave(v); }} />;
 }
 
 function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
@@ -35,7 +45,7 @@ function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
   const hasDraft = project.outputs.some((o) => o.units.some((u) => u.draft?.taskId === task.id));
   const others = project.tasks.filter((t) => t.id !== task.id && t.type !== "epic");
   const group = task.type === "epic", inside = project.tasks.filter((t) => t.epicId === task.id), sprint = project.sprints.find((s) => s.id === task.sprintId);
-  const start = <Row label="Mulai"><Input type="date" aria-label="Tanggal mulai" className={quiet} value={task.start} max={task.due || undefined} onChange={(e) => update({ start: e.target.value })} /></Row>;
+  const start = <Row label="Mulai"><DateInput aria-label="Tanggal mulai" value={task.start} max={task.due || undefined} onSave={(start) => update({ start })} /></Row>;
   const addItem = (e: FormEvent) => { e.preventDefault(); if (item.trim()) { update({ checklist: [...task.checklist, { id: uid(), text: item.trim(), done: false }] }); setItem(""); } };
   const addComment = async (e: FormEvent) => { e.preventDefault(); if (comment.trim() && await send({ type: "task.comment", taskId: task.id, text: comment.trim() })) setComment(""); };
   return (
@@ -50,7 +60,7 @@ function Detail({ task, onClose }: { task: Task; onClose: () => void }) {
         {!group && <Row label="Status"><Select value={task.status} disabled={hasDraft} onValueChange={(status) => update({ status: status as Task["status"] })}><SelectTrigger aria-label="Status" className={quiet}><SelectValue /></SelectTrigger><SelectContent>{taskStatuses.map((s) => <SelectItem key={s} value={s}><StatusDot status={s} />{statusMeta[s].label}</SelectItem>)}</SelectContent></Select></Row>}
         <Row label={group ? "Penanggung jawab" : "Dikerjakan"}><Select value={task.owner} onValueChange={(owner) => update({ owner })}><SelectTrigger aria-label="Penanggung jawab" className={quiet}><SelectValue placeholder="Pilih" /></SelectTrigger><SelectContent>{[...project.members, ...project.agents].map((a) => <SelectItem key={a.id} value={a.id}><ActorAvatar project={project} id={a.id} /> {a.name}</SelectItem>)}</SelectContent></Select></Row>
         {group && <><Row label="Warna"><Select value={task.hue} onValueChange={(hue) => update({ hue: hue as Hue })}><SelectTrigger aria-label="Warna" className={quiet}><SelectValue placeholder="Pilih" /></SelectTrigger><SelectContent>{hues.map((h) => <SelectItem key={h} value={h}><span aria-hidden className={`hue-${h} size-3 rounded-full bg-[var(--hue)]`} />{hueNames[h]}</SelectItem>)}</SelectContent></Select></Row>{start}</>}
-        <Row label={group ? "Selesai" : "Tenggat"}><Input type="date" aria-label="Tenggat" className={quiet} value={task.due} min={task.start || undefined} onChange={(e) => update({ due: e.target.value })} /></Row>
+        <Row label={group ? "Selesai" : "Tenggat"}><DateInput aria-label="Tenggat" value={task.due} min={task.start || undefined} onSave={(due) => update({ due })} /></Row>
         {!group && <>
           <Row label="Kelompok"><Select value={task.epicId || NONE} onValueChange={(v) => update({ epicId: orEmpty(v) })}><SelectTrigger aria-label="Kelompok" className={quiet}><SelectValue /></SelectTrigger><SelectContent><SelectItem value={NONE}>Tanpa kelompok</SelectItem>{groupsOf(project).map((g) => <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>)}</SelectContent></Select></Row>
           <Row label="Sprint"><Select value={task.sprintId || NONE} disabled={sprint?.state === "selesai"} onValueChange={(v) => update({ sprintId: orEmpty(v) })}><SelectTrigger aria-label="Sprint" className={quiet}><SelectValue /></SelectTrigger><SelectContent><SelectItem value={NONE}>Nanti dulu</SelectItem>{project.sprints.filter((s) => s.state !== "selesai" || s.id === task.sprintId).map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select></Row>

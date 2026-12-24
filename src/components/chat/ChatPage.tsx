@@ -1,6 +1,6 @@
-import { type Channel, findAgent, isChannel, nameOf, type Project } from "@/shared";
+import { type Channel, channelName, findAgent, isChannel, nameOf, type Project } from "@/shared";
 import { ArrowLeft, Bot, ChevronRight, Hash, Phone, Plus, Settings2, Sparkles, Video, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useMedia } from "@/lib/useMedia";
 import { type ChatProps, roomName, roomsOf, useUnread } from "@/state/chat";
 import { useWorkspace } from "@/state/workspace";
@@ -34,16 +34,19 @@ function RoomList({ place, go }: Pick<ChatProps, "place" | "go">) {
   const { count } = useUnread();
   const room = (id: string, icon: ReactNode, name: string, unread = count(id)) => <Room key={id} active={!place.list && place.thread === id} icon={icon} name={name} count={unread} busy={project.calls.find((c) => c.thread === id)?.people.length} onClick={() => go({ thread: id })} />;
   const others = project.members.filter((m) => m.id !== me.id);
+  // Saluran yang baru dibuat langsung dibuka begitu datanya datang dari server.
+  const [made, setMade] = useState(""), fresh = made && project.channels.find((c) => c.name === made)?.id;
+  useEffect(() => { if (fresh) { setMade(""); go({ thread: fresh }); } }, [fresh]);
   return (
     <nav aria-label="Daftar obrolan" className="h-full overflow-y-auto p-3">
       <div className="flex h-9 items-center justify-between pr-1 pl-3"><h2 className="text-sm font-medium text-muted-foreground">Saluran</h2>
-        <FormDialog trigger={<Button variant="ghost" size="icon-sm" aria-label="Saluran baru"><Plus /></Button>} title="Saluran baru" description="Satu saluran untuk satu topik. Semua anggota tim bisa membacanya." submitLabel="Buat saluran" fields={channelFields(project)} onSubmit={(v) => send({ type: "channel.add", name: v.name, agentId: agentOf(v) })} />
+        <FormDialog trigger={<Button variant="ghost" size="icon-sm" aria-label="Saluran baru"><Plus /></Button>} title="Saluran baru" description="Satu saluran untuk satu topik. Semua anggota tim bisa membacanya." submitLabel="Buat saluran" fields={channelFields(project)} onSubmit={async (v) => { const ok = await send({ type: "channel.add", name: v.name, agentId: agentOf(v) }); if (ok) setMade(channelName(v.name)); return ok; }} />
       </div>
       <ul>{roomsOf(project).map((r) => room(r.id, r.agentId && findAgent(project, r.agentId) ? <ActorAvatar project={project} id={r.agentId} /> : <Hash aria-hidden />, r.name))}</ul>
-      <h2 className="flex h-9 items-end px-3 pb-1 text-sm font-medium text-muted-foreground">Obrolan pribadi</h2>
+      <h2 className="flex h-9 items-end px-3 pb-1 text-sm font-medium text-muted-foreground">Dengan agent</h2>
       <ul>{room(me.id, project.agents[0] ? <ActorAvatar project={project} id={project.agents[0].id} /> : <Bot aria-hidden />, roomName(project, me.id, me.id))}</ul>
       {others.length > 0 && <details className="group mt-1" open={others.some((m) => m.id === place.thread) || undefined}>
-        <summary className="flex h-10 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3 text-[0.9375rem] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"><span className="grid w-6 place-items-center"><ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" /></span>Obrolan anggota lain</summary>
+        <summary className="flex h-10 cursor-pointer list-none items-center gap-2.5 rounded-xl px-3 text-[0.9375rem] text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"><span className="grid w-6 place-items-center"><ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" /></span>Punya anggota lain</summary>
         <ul>{others.map((m) => room(m.id, <ActorAvatar project={project} id={m.id} />, m.name, 0))}</ul>
       </details>}
     </nav>

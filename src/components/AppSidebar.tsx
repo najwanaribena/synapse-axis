@@ -2,8 +2,9 @@ import { Emblem } from "./Emblem";
 import { Bot, ChartNoAxesColumn, ChevronsUpDown, FileText, House, ListTodo, type LucideIcon, MessagesSquare, Settings, StickyNote } from "lucide-react";
 import type { ReactNode } from "react";
 import { useUnread } from "@/state/chat";
+import { usePresence } from "@/state/presence";
 import { useWorkspace } from "@/state/workspace";
-import { ActorAvatar } from "./ActorAvatar";
+import { PresenceAvatar } from "./PresenceAvatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
 /** Tujuh halaman utama dan pengaturan. `views` adalah tampilan lain yang masih bagian dari halaman itu. */
@@ -45,7 +46,7 @@ function Item({ id, name, Icon, active, onView }: { id: string; name: string; Ic
 const trigger = "flex w-full items-center gap-2.5 rounded-2xl p-2 text-left text-sm outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-sidebar-accent";
 
 export function AppSidebar({ view, onView, projects, menu, org }: { org?: string; view: string; onView: (id: string) => void; projects: ReactNode; menu: ReactNode }) {
-  const { project, me } = useWorkspace();
+  const { project, me } = useWorkspace(), { status } = usePresence()(me.id);
   const section = useSection(view);
   return (
     <div className="flex h-full flex-col gap-4 p-3">
@@ -58,7 +59,7 @@ export function AppSidebar({ view, onView, projects, menu, org }: { org?: string
       <nav aria-label="Menu utama" className="min-h-0 flex-1 overflow-y-auto"><ul className="flex min-h-full flex-col gap-1">{sections.map((s) => <Item key={s.id} {...s} active={section === s.id} onView={onView} />)}</ul></nav>
       <DropdownMenu>
         <DropdownMenuTrigger className={trigger} aria-label={`Akun ${me.name}, ${me.role}`}>
-          <ActorAvatar project={project} id={me.id} size="default" /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-semibold">{me.name}</span><span className="block text-muted-foreground">{me.role}</span></span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <PresenceAvatar id={me.id} /><span className="min-w-0 flex-1 leading-tight"><span className="block truncate font-semibold">{me.name}</span><span className="block truncate text-muted-foreground">{status ? `${status.emoji} ${status.text}` : me.role}</span></span><ChevronsUpDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-64">{menu}</DropdownMenuContent>
       </DropdownMenu>
