@@ -9,7 +9,7 @@ const steps: { view: string; role: AgentRole; title: string; text: string }[] = 
   { view: "agent", role: "penulis", title: "Agent", text: "Semua percakapan dengan agent tersimpan di sini. Teman satu tim bisa membacanya dan ikut bertanya." },
   { view: "obrolan", role: "desainer", title: "Obrolan", text: "Kirim pesan ke tim atau ke satu orang. Mau bicara, video, atau berbagi layar? Masuk ke room." },
   { view: "tugas", role: "umum", title: "Tugas", text: "Lihat siapa mengerjakan apa, dan kapan harus selesai. Agent juga bisa diberi tugas." },
-  { view: "dokumen", role: "reviewer", title: "Dokumen", text: "Proposal dan slides buatan agent masuk ke sini sebagai draf. Ketua memeriksa dan menyetujuinya, lalu bisa diunduh jadi PDF." },
+  { view: "dokumen", role: "reviewer", title: "Dokumen", text: "Proposal dan slides buatan agent masuk ke sini sebagai draf. Mau ubah satu kalimat? Blok teksnya, lalu minta agent. Ketua memeriksa dan menyetujuinya, lalu bisa diunduh jadi PDF." },
   { view: "catatan", role: "penulis", title: "Catatan", text: "Simpan info penting dan keputusan tim di sini. Agent membacanya dulu sebelum bekerja." },
 ];
 

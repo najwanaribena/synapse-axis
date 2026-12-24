@@ -8,7 +8,7 @@ export interface InviteMethod {
 }
 
 /** Benda yang sedang dibicarakan dengan agent. */
-export interface About { outputId?: string; unitId?: string; taskId?: string }
+export interface About { outputId?: string; unitId?: string; taskId?: string; /** Teks yang diblok di dokumen. */ quote?: string }
 /** Keadaan thread yang sedang dibuka, sama di halaman Agent dan di panel samping. */
 export interface AgentDesk {
   /** Kosong berarti thread baru. */ thread: string; agentId: string; about: About | null; /** Bertambah setiap kotaknya perlu difokuskan. */ focus: number; /** Di layar kecil: menampilkan daftarnya. */ list: boolean;

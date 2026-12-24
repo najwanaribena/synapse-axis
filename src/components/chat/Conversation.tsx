@@ -50,6 +50,7 @@ export function MessageItem({ message, right, replies = [], onReply, onSave, onT
           </DropdownMenu>}
         </div>
         {asked && <p className="mb-1 line-clamp-2 border-l-2 pl-2.5 text-sm text-muted-foreground">{nameOf(project, run.requestedBy)}: {run.prompt}</p>}
+        {message.quote && <blockquote aria-label="Teks yang diblok" className="mb-1 line-clamp-3 max-w-full border-l-2 border-ai-ink/40 pl-2.5 text-sm whitespace-pre-line text-muted-foreground">{message.quote}</blockquote>}
         {run && <RunCard run={run} />}
         {message.text && (project.agents.some((a) => a.id === message.from) ? <Prose className="leading-relaxed">{message.text}</Prose> : right ? <div className="mt-0.5 max-w-full rounded-2xl rounded-tr-md bg-accent px-3.5 py-2 [&_span]:bg-transparent [&_span]:px-0"><Text project={project} text={message.text} /></div> : <Text project={project} text={message.text} />)}
         {message.opens && <ThreadLink id={message.opens} />}

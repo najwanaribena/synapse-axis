@@ -15,9 +15,8 @@ export type AgentRole = (typeof agentRoles)[number];
 export interface Agent { id: ActorId; handle: string; name: string; role: AgentRole; instruction: string }
 
 export const layouts = ["cover", "poin", "angka", "tabel"] as const;
-/** Panjang terbesar satu halaman web. */ export const MAX_WEB = 120_000;
 export interface Content { heading: string; body: string; layout?: (typeof layouts)[number] }
-export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string; /** Orang terakhir yang mengubah draf ini dengan tangan. */ editedBy?: ActorId }
+export interface Draft { /** Berbeda tiap kali draf diganti. Draf lama belum punya. */ id?: string; content: Content; requestedBy: ActorId; agentId: ActorId; sources: string[]; taskId: string }
 /** Satu bagian dokumen atau satu slide. `official` null berarti bagian ini belum pernah disetujui. */
 export interface Unit { id: string; official: Content | null; draft: Draft | null; history: Content[] }
 export const outputTypes = ["doc", "slides", "web"] as const;
@@ -48,6 +47,7 @@ export interface Result { text: string; taskId?: string; view?: string; unitId?:
 export type RunState = "antre" | "jalan" | "selesai" | "gagal" | "dibatalkan";
 export interface Run {
   id: string; agentId: ActorId; taskId: string; requestedBy: ActorId; thread: string; prompt: string;
+  /** Teks yang diblok peminta di dokumen. Permintaannya hanya tentang teks itu. */ quote?: string;
   /** Tugas yang diperiksa. Jawabannya ditulis sebagai komentar di sana. */ aboutTaskId?: string;
   /** Yang sudah dikerjakan. */ did?: Result[]; /** Yang menunggu izin orang sebelum dijalankan. */ asks?: { text: string; command: Command }[];
   /** Tugasnya dibuat hanya untuk permintaan ini. */ ownTask?: boolean;
@@ -59,6 +59,7 @@ export interface Thread { id: string; title: string; createdBy: ActorId; at: num
 /** `thread` adalah "grup" (saluran #umum), id saluran, atau id thread dengan agent. */
 export interface Message {
   id: string; thread: string; from: ActorId; text: string; at: number; runId?: string;
+  /** Teks dokumen yang dibicarakan. */ quote?: string;
   /** Pesan utama yang dibalas. */ replyTo?: string;
   /** Thread yang dimulai dari pesan ini. */ opens?: string;
   /** Kejadian, bukan ucapan, dari versi lama yang mencatat akhir call. */ event?: boolean;

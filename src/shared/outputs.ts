@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { currentContent, uid } from "./apply";
-import { type Content, layouts, MAX_WEB, type Output } from "./types";
+import { type Content, layouts, type Output } from "./types";
 
 export interface ChangedUnit { unitId: string; content: Content }
 
@@ -15,17 +15,7 @@ export function serializeOutput(o: Output): string {
 export const isUnnamed = (o: Output) => !o.units.length && (o.name === "Dokumen" || o.name === "Slides");
 const slideSchema = z.array(z.object({ id: z.string().optional(), layout: z.enum(layouts).catch("poin"), heading: z.string().trim().min(1).max(200), body: z.string().max(3000).default("") })).max(40);
 
-/** Isi yang ditulis orang, dirapikan supaya berkasnya tetap terbaca agent. Di dokumen, "## " hanya untuk judul bagian. */
-export function tidyContent(type: Output["type"], c: Content): Content {
-  if (type === "web") { const [page] = parseWeb(c.body); if (!page) throw new Error("Halamannya tidak boleh kosong."); return page; }
-  const max = type === "slides" ? 3000 : 40_000;
-  if (c.body.length > max) throw new Error(`Isinya terlalu panjang. Batasnya ${max.toLocaleString("id-ID")} huruf.`);
-  if (type === "slides") return { heading: c.heading, body: c.body, layout: c.layout ?? "poin" };
-  let fenced = false;
-  const body = c.body.split("\n").map((row) => { if (row.trimStart().startsWith("```")) fenced = !fenced; return fenced ? row : row.replace(/^##? /, "### "); }).join("\n");
-  return { heading: c.heading.replace(/\s*\{#[\w-]+\}$/, "") || c.heading, body };
-}
-
+const MAX_WEB = 120_000;
 function parseWeb(text: string): Content[] {
   const body = text.trim().replace(/^```\w*\n|\n```$/g, "");
   if (!body) return [];
