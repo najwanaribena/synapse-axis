@@ -1,8 +1,11 @@
-import type { User } from "./api";
+import { api, ApiError, type User } from "./api";
 
-/** Nama dan warna yang diubah di Pengaturan. Disimpan di browser sampai API punya alamat untuk mengubah profil. */
-export interface Profile { name?: string; color?: string }
-const keyOf = (id: string) => `synapse-profile:${id}`;
-export const readProfile = (id: string): Profile => { try { return JSON.parse(localStorage.getItem(keyOf(id)) ?? "{}"); } catch { return {}; } };
-export const writeProfile = (id: string, profile: Profile) => { try { localStorage.setItem(keyOf(id), JSON.stringify(profile)); } catch { /* berlaku sampai halaman ditutup */ } };
-export const withProfile = (user: User | null) => user && { ...user, name: readProfile(user.id).name ?? user.name };
+/** Nama, warna, dan foto melekat di akun, jadi sama di semua perangkat dan terlihat oleh anggota lain. */
+export const updateProfile = (values: { name: string; color: string }) => api<{ user: User }>("/me", { method: "PATCH", body: values }).then((r) => r.user);
+
+/** `picture` adalah data URL dari pengatur gambar. String kosong berarti foto dihapus. */
+export async function updatePhoto(picture: string): Promise<User> {
+  if (!picture) return (await api<{ user: User }>("/me/photo", { method: "DELETE" })).user;
+  return (await api<{ user: User }>("/me/photo", { method: "PUT", file: await (await fetch(picture)).blob() })).user;
+}
+export const errorText = (error: unknown) => (error instanceof ApiError ? error.message : "Ada yang bermasalah. Coba lagi sebentar lagi.");

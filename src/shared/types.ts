@@ -1,7 +1,7 @@
 /** Id anggota atau id agent. Keduanya bisa memiliki tugas dan mengirim pesan. */
 export type ActorId = string;
 
-export interface Member { id: ActorId; name: string; role: "Ketua" | "Anggota"; color: string }
+export interface Member { id: ActorId; name: string; role: "Ketua" | "Anggota"; color: string; /** Alamat foto profil. */ photo?: string }
 
 export const agentRoles = ["umum", "penulis", "desainer", "reviewer"] as const;
 export type AgentRole = (typeof agentRoles)[number];

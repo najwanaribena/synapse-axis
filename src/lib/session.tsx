@@ -4,14 +4,12 @@ import { useLocation } from "wouter";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { api, type User } from "./api";
-import { withProfile } from "./profile";
 
 interface Session { user: User | null; loading: boolean; setUser: (u: User | null) => void; /** Bertanya dulu, lalu keluar dan kembali ke landing. */ askLogout: () => void }
 const Context = createContext<Session | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setRaw] = useState<User | null>(null);
-  const setUser = (u: User | null) => setRaw(withProfile(u));
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true), [asking, setAsking] = useState(false), [leaving, setLeaving] = useState(false);
   const [, navigate] = useLocation();
   useEffect(() => { api<{ user: User | null }>("/me").then((r) => setUser(r.user)).catch(() => {}).finally(() => setLoading(false)); }, []);

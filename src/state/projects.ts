@@ -1,6 +1,5 @@
 import { createProject, dropMember, log, type Member, memberColors, type Project, uid } from "@/shared";
 import type { ProjectSummary, User } from "@/lib/api";
-import { readProfile, writeProfile } from "@/lib/profile";
 import { DemoStore } from "./demoStore";
 import { changeOrg, changeOrgs, getOrgs, orgOf } from "./orgs";
 import { clearPictures, copyPictures } from "./pictures";
@@ -11,7 +10,7 @@ export const dataLive = import.meta.env.VITE_DATA_LIVE === "1";
 
 const stores = new Map<string, DemoStore>();
 const keyOf = (user: User, id = "daftar") => `synapse-project:${user.id}:${id}`;
-const memberOf = (user: User): Member => ({ id: user.id, name: user.name, role: "Ketua", color: readProfile(user.id).color ?? memberColors[0] });
+const memberOf = (user: User): Member => ({ id: user.id, name: user.name, role: "Ketua", color: user.color });
 const read = (user: User): string[] => { try { return JSON.parse(localStorage.getItem(keyOf(user)) ?? "null") ?? Object.keys(sampleProjects); } catch { return Object.keys(sampleProjects); } };
 const write = (user: User, ids: string[]) => { try { localStorage.setItem(keyOf(user), JSON.stringify(ids)); } catch { /* daftar hanya berlaku sampai halaman ditutup */ } };
 
@@ -78,10 +77,9 @@ export function removeLocal(user: User, id: string) {
   try { localStorage.removeItem(keyOf(user, id)); } catch { /* tidak tersimpan, jadi tidak ada yang dihapus */ }
 }
 
-/** Mengganti nama dan warna pengguna di semua project dan organisasinya. */
-export function saveProfile(user: User, values: { name: string; color: string }) {
-  writeProfile(user.id, values);
-  const edit = <T extends { id: string }>(x: T): T => (x.id === user.id ? { ...x, ...values } : x);
+/** Memakai nama dan warna terbaru pengguna di semua project dan organisasi contohnya. */
+export function applyProfile(user: User) {
+  const { name, color } = user, edit = <T extends { id: string }>(x: T): T => (x.id === user.id ? { ...x, name, color } : x);
   for (const id of read(user)) openLocal(user, id)?.change((p) => ({ ...p, members: p.members.map(edit) }));
   changeOrgs(user, (orgs) => orgs.map((o) => ({ ...o, people: o.people.map(edit) })));
 }

@@ -1,7 +1,6 @@
 import { type Hue, memberColors, uid } from "@/shared";
 import { useSyncExternalStore } from "react";
 import type { User } from "@/lib/api";
-import { readProfile } from "@/lib/profile";
 
 /** Organisasi mengumpulkan project dan orangnya. Baru ada di data contoh; API belum mengenalnya. */
 export interface OrgPerson { id: string; name: string; color: string; role: "Pemilik" | "Admin" | "Anggota"; /** Jabatan, misalnya Bendahara. */ title?: string }
@@ -23,7 +22,7 @@ export interface Org {
 
 const keyOf = (user: User) => `synapse-org:${user.id}`;
 const cache = new Map<string, Org[]>(), listeners = new Set<() => void>();
-const meIn = (user: User, role: OrgPerson["role"]): OrgPerson => ({ id: user.id, name: user.name, color: readProfile(user.id).color ?? memberColors[0], role });
+const meIn = (user: User, role: OrgPerson["role"]): OrgPerson => ({ id: user.id, name: user.name, color: user.color, role });
 const person = (id: string, name: string, color: number, role: OrgPerson["role"] = "Anggota"): OrgPerson => ({ id, name, color: memberColors[color], role });
 
 const samples = (user: User): Org[] => [

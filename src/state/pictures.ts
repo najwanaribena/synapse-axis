@@ -2,8 +2,8 @@ import { useSyncExternalStore } from "react";
 import type { User } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
-/** Gambar yang diunggah untuk organisasi, project, atau foto profil penggunanya. Disimpan terpisah dari datanya supaya data itu tetap ringan, dan baru ada di browser ini. */
-export type Owner = "org" | "project" | "user";
+/** Gambar yang diunggah untuk organisasi atau project. Foto profil ada di akun, bukan di sini. Disimpan terpisah dari datanya supaya data itu tetap ringan, dan baru ada di browser ini. */
+export type Owner = "org" | "project";
 export type Shape = "icon" | "cover";
 export type Pictures = Partial<Record<Shape, string>>;
 
