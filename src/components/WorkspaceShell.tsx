@@ -1,6 +1,6 @@
 import { Emblem } from "./Emblem";
 import { isChannel, type Project } from "@/shared";
-import { Bot, ChevronLeft, Menu, MessagesSquare, Settings2, SmilePlus, UserPlus } from "lucide-react";
+import { Bot, ChevronLeft, Compass, Menu, MessagesSquare, Settings2, SmilePlus, UserPlus } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useAppLook } from "@/lib/theme";
 import { useTitle } from "@/lib/useTitle";
@@ -24,12 +24,14 @@ import { type Focus, OutputView } from "./OutputView";
 import { ReportPage } from "./ReportPage";
 import { ProjectGeneral, ProjectPeople } from "./settings/ProjectSettings";
 import { groupIcons, Settings, type SettingsGroup } from "./settings/Settings";
+import { SidePanel } from "./SidePanel";
 import { StatusDialog } from "./StatusDialog";
 import { TasksPage } from "./tasks/TasksPage";
 import { TaskSheet } from "./tasks/TaskSheet";
 import { TeamDialog } from "./TeamDialog";
 import { TeamFaces } from "./TeamFaces";
 import { ThemeToggle } from "./ThemeToggle";
+import { Tour, tourSeen } from "./Tour";
 import { Button } from "./ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle } from "./ui/sheet";
@@ -52,8 +54,8 @@ export const resolveView = (p: Project, view?: string) => (view && (view === "ob
 function BottomBar({ view, onView, onMenu }: { view: string; onView: OnView; onMenu: () => void }) {
   const section = useSection(view), more = !sections.slice(0, 4).some((s) => s.id === section);
   const tab = "relative flex h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-xs font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-ai-ink";
-  const Tab = ({ id, name, Icon }: (typeof sections)[number]) => { const [count, hint] = useBadge(id); return <button type="button" className={tab} aria-current={section === id ? "page" : undefined} onClick={() => onView(id)}><Icon aria-hidden className="size-5" />{name}{count > 0 && <span className="absolute top-1 left-[calc(50%+0.4rem)] grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] text-primary-foreground">{count}<span className="sr-only"> {hint}</span></span>}</button>; };
-  return <nav aria-label="Menu utama" className="bottom-bar shrink-0 border-t bg-background"><div className="flex px-1">{sections.slice(0, 4).map((s) => <Tab key={s.id} {...s} />)}<button type="button" className={tab} aria-current={more ? "page" : undefined} onClick={onMenu}><Menu aria-hidden className="size-5" />Lainnya</button></div></nav>;
+  const Tab = ({ id, name, Icon }: (typeof sections)[number]) => { const [count, hint] = useBadge(id); return <button type="button" data-tour={id} className={tab} aria-current={section === id ? "page" : undefined} onClick={() => onView(id)}><Icon aria-hidden className="size-5" />{name}{count > 0 && <span className="absolute top-1 left-[calc(50%+0.4rem)] grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.6875rem] text-primary-foreground">{count}<span className="sr-only"> {hint}</span></span>}</button>; };
+  return <nav aria-label="Menu utama" className="bottom-bar shrink-0 border-t bg-background"><div className="flex px-1">{sections.slice(0, 4).map((s) => <Tab key={s.id} {...s} />)}<button type="button" data-tour="lainnya" className={tab} aria-current={more ? "page" : undefined} onClick={onMenu}><Menu aria-hidden className="size-5" />Lainnya</button></div></nav>;
 }
 
 interface Props extends Omit<Workspace, "openResult" | "openTask" | "follow" | "agent"> { view: string; onView: OnView; projects: ReactNode; menu: ReactNode; banner?: ReactNode; /** Nama organisasinya, dan pengaturan akun serta organisasi yang tidak bergantung pada project. */ org?: string; settings: { personal: SettingsGroup; org?: SettingsGroup }; onDelete?: () => void }
@@ -79,6 +81,9 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
   // Room menggantikan isi halaman. Menunya tetap ada, dan membuka halaman lain mengecilkannya menjadi bar.
   const calling = callOpen && project.calls.some((c) => c.thread === joined && c.people.includes(me.id));
   const [teamOpen, setTeamOpen] = useState(false), [statusOpen, setStatusOpen] = useState(false);
+  // Link yang langsung menuju satu halaman tidak disela. Turnya menunggu sampai Beranda dibuka.
+  const [touring, setTouring] = useState(false);
+  useEffect(() => { if (view === "beranda" && !tourSeen(me.id)) setTouring(true); }, [view, me.id]);
   const main = useRef<HTMLElement>(null);
   const output = project.outputs.find((o) => o.id === view);
 
@@ -124,7 +129,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
     },
   }), [project, people, me, base.opened, base.send, base.invite, dockChat, desk, view, panel]);
 
-  const sidebar = <AppSidebar org={org} view={view} onView={openView} menu={<><DropdownMenuItem onSelect={() => setStatusOpen(true)}><SmilePlus /> Atur status</DropdownMenuItem>{menu}</>} projects={<>
+  const sidebar = <AppSidebar org={org} view={view} onView={openView} menu={<><DropdownMenuItem onSelect={() => setStatusOpen(true)}><SmilePlus /> Atur status</DropdownMenuItem><DropdownMenuItem onSelect={() => { openView("beranda"); setTouring(true); }}><Compass /> Ulangi tur</DropdownMenuItem>{menu}</>} projects={<>
     <DropdownMenuItem onSelect={() => setTeamOpen(true)}><UserPlus /> Undang anggota</DropdownMenuItem>
     <DropdownMenuItem onSelect={() => openView("project")}><Settings2 /> Pengaturan project</DropdownMenuItem>
     <DropdownMenuSeparator />{projects}
@@ -172,11 +177,12 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
             ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={async (thread) => { setCallOpen(true); setJoined(thread); if (!(await base.send({ type: "call.join", thread }))) setJoined(""); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</ErrorCatch></main>
           {!wide && <BottomBar view={view} onView={openView} onMenu={() => setMenuOpen(true)} />}
         </div>
-        {dockChat ? panelOpen && !calling && <aside aria-label={panel === "agent" ? "Panel agent" : "Panel obrolan"} className="arrive w-[22rem] shrink-0 overflow-hidden rounded-[1.25rem] border bg-background shadow-[0_3px_0_var(--lip)]"><ErrorCatch key={panel}>{side}</ErrorCatch></aside> : (
+        {dockChat ? panelOpen && !calling && <SidePanel label={panel === "agent" ? "Panel agent" : "Panel obrolan"}><ErrorCatch key={panel}>{side}</ErrorCatch></SidePanel> : (
           <Sheet open={panelOpen} onOpenChange={(open) => { if (!open) showPanel(null); }}><SheetContent aria-describedby={undefined} showCloseButton={false} className="data-[side=right]:w-full"><SheetTitle className="sr-only">{panel === "agent" ? "Agent" : "Obrolan"}</SheetTitle>{side}</SheetContent></Sheet>
         )}
       </div>
       <TeamDialog open={teamOpen} onOpenChange={setTeamOpen} />
+      {touring && <Tour userId={me.id} onView={openView} onClose={() => setTouring(false)} />}
       {statusOpen && <StatusDialog onClose={() => setStatusOpen(false)} />}
       <TaskSheet taskId={taskId} onClose={() => setTaskId(null)} />
     </WorkspaceContext>

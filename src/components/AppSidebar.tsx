@@ -35,7 +35,7 @@ export function useBadge(id: string): [number, string] {
 function Item({ id, name, Icon, active, onView }: { id: string; name: string; Icon: LucideIcon; active: boolean; onView: (id: string) => void }) {
   const [count, hint] = useBadge(id);
   return (
-    <li className={id === "pengaturan" ? "mt-auto pt-2" : ""}><button type="button" aria-current={active ? "page" : undefined} onClick={() => onView(id)}
+    <li className={id === "pengaturan" ? "mt-auto pt-2" : ""}><button type="button" data-tour={id} aria-current={active ? "page" : undefined} onClick={() => onView(id)}
       className="flex h-10 w-full items-center gap-3 rounded-full px-3.5 text-left text-[0.9375rem] font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-[0_2px_0_var(--lip)]">
       <Icon aria-hidden className={`size-[1.125rem] shrink-0 ${active ? "text-ai-ink" : ""}`} /><span className="flex-1 truncate">{name}</span>
       {count > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums">{count}<span className="sr-only"> {hint}</span></span>}
