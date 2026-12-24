@@ -30,6 +30,7 @@ const pages: Record<"privacy" | "terms", { title: string; intro: string; parts: 
       ["Layanan lain yang ikut memproses", "Synapse memakai beberapa layanan pihak ketiga. Masing-masing hanya menerima yang dibutuhkan untuk tugasnya, dan mengikuti kebijakan privasinya sendiri.", [
         "Penyedia model AI: menerima permintaanmu ke agent beserta isi project yang terkait, termasuk nama anggota, supaya agent bisa menjawab.",
         "Layanan pencarian internet: menerima kata kunci yang ditulis agent.",
+        "Pembuat browsermu, misalnya Google di Chrome: bisa menerima suaramu saat kamu memakai tombol bicara di kotak agent, untuk diubah menjadi teks. Kami hanya menerima teksnya.",
         "Google: untuk masuk dengan akun Google.",
         "Resend: mengirim email berisi kode dan undangan.",
         "Cloudflare: mengantarkan lalu lintas antara browsermu dan server kami.",

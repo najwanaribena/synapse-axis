@@ -1,6 +1,6 @@
 import { type Message, nameOf, type Project } from "@/shared";
-import { ArrowUp, AtSign, BookmarkPlus, Ellipsis, ListPlus, MessageSquareReply, Trash2 } from "lucide-react";
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { AtSign, BookmarkPlus, Ellipsis, ListPlus, MessageSquareReply, Trash2 } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { timeAgo } from "@/lib/dates";
 import { type ChatProps, personOf, roomName, useMarkRead } from "@/state/chat";
 import { usePresence } from "@/state/presence";
@@ -8,12 +8,12 @@ import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
 import { ThreadLink } from "../agent/ThreadLink";
 import { PresenceAvatar } from "../PresenceAvatar";
+import { PromptBox } from "../PromptBox";
 import { Prose } from "../Prose";
 import { RunCard } from "../RunCard";
 import { NewTask } from "../tasks/NewTask";
 import { Button } from "../ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../ui/dropdown-menu";
-import { Textarea } from "../ui/textarea";
 import { SaveNote } from "../SaveNote";
 
 const firstName = (name: string) => name.split(" ")[0].toLowerCase();
@@ -68,33 +68,19 @@ function Composer({ thread, root, placeholder }: { thread: string; root?: string
   const { project, me, send } = useWorkspace();
   const [text, setText] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
-  const submit = async (e?: FormEvent) => {
-    e?.preventDefault();
-    const value = text.trim();
-    if (!value) return;
-    setText("");
-    if (!(await send({ type: "message.send", thread, text: value, replyTo: root }))) setText(value);
-  };
   const mention = (handle: string) => { setText((t) => `${t}${t && !/\s$/.test(t) ? " " : ""}@${handle} `); requestAnimationFrame(() => input.current?.focus()); };
   return (
-    <form className="shrink-0 p-3" onSubmit={submit}>
-      <div className="rounded-2xl border border-input bg-background p-2 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
-        <Textarea ref={input} aria-label={root ? "Balasan" : "Pesan"} rows={1} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
-          className="max-h-40 min-h-9 resize-none border-0 bg-transparent px-2 py-1 shadow-none focus-visible:ring-0 dark:bg-transparent" />
-        <div className="flex items-center justify-between">
-          {personOf(thread) ? <span /> : <DropdownMenu>
-            <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="sm" className="text-muted-foreground"><AtSign /> Sebut</Button></DropdownMenuTrigger>
+    <div className="shrink-0 p-3">
+      <PromptBox input={input} label={root ? "Balasan" : "Pesan"} placeholder={placeholder} sendLabel="Kirim" text={text} onText={setText} onSend={(value) => send({ type: "message.send", thread, text: value, replyTo: root })}
+        left={!personOf(thread) && <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Sebut orang atau agent" title="Sebut"><AtSign /></Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52" onCloseAutoFocus={(e) => e.preventDefault()}>
               {project.agents.map((a) => <DropdownMenuItem key={a.id} onSelect={() => mention(a.handle)}><ActorAvatar project={project} id={a.id} /> {a.name}</DropdownMenuItem>)}
               <DropdownMenuSeparator />
               {project.members.filter((m) => m.id !== me.id).map((m) => <DropdownMenuItem key={m.id} onSelect={() => mention(firstName(m.name))}><ActorAvatar project={project} id={m.id} /> {m.name}</DropdownMenuItem>)}
             </DropdownMenuContent>
-          </DropdownMenu>}
-          <Button type="submit" size="icon-sm" aria-label="Kirim" disabled={!text.trim()}><ArrowUp /></Button>
-        </div>
-      </div>
-    </form>
+          </DropdownMenu>} />
+    </div>
   );
 }
 
