@@ -13,6 +13,7 @@ import { Face } from "./landing/Face";
 import { Empty, Page } from "./Page";
 import { PdfButton, PrintSheet } from "./PrintSheet";
 import { DocBones, SlideBones } from "./Skeletons";
+import { linked } from "./Prose";
 import { WebView } from "./WebView";
 import { Button } from "./ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
@@ -21,7 +22,7 @@ import { Input } from "./ui/input";
 /** Objek baru tiap kali dibuka, supaya bagian yang sama bisa dituju lagi. */
 export interface Focus { unitId: string }
 
-const Text = ({ children }: { children: string }) => <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]}>{children}</Markdown>;
+const Text = ({ children }: { children: string }) => <Markdown remarkPlugins={[remarkGfm]} disallowedElements={["img"]} components={linked}>{children}</Markdown>;
 const quickActions = [
   { id: "singkat", label: "Persingkat", prompt: (name: string) => `Persingkat bagian ${name} tanpa menghilangkan fakta penting` },
   { id: "rinci", label: "Tambah rincian", prompt: (name: string) => `Tambah rincian bagian ${name} berdasarkan bahan yang ada` },

@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useAppLook } from "@/lib/theme";
 import { useTitle } from "@/lib/useTitle";
 import { useMedia } from "@/lib/useMedia";
-import type { Place } from "@/state/chat";
+import { directThread, peopleOf, type Place } from "@/state/chat";
 import { type About, type AgentDesk, type Workspace, WorkspaceContext } from "@/state/workspace";
 import { AgentList } from "./agent/AgentList";
 import { AgentPage, AgentPanel } from "./agent/AgentPage";
@@ -75,13 +75,15 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
   const setPanel = (next: Panel) => { showPanel(next); if (next === "agent" || panel === "agent") try { localStorage.setItem(PANEL, next === "agent" ? "buka" : "tutup"); } catch { /* pilihannya tidak diingat */ } };
   const [desk, setDesk] = useState(() => ({ thread: new URLSearchParams(location.search).get("thread") ?? "", agentId: "", about: null as About | null, focus: 0, list: !location.search.includes("thread=") }));
   const [chatPlace, setPlace] = useState<Place>({ thread: "grup", list: true });
-  const [camera, setCamera] = useState(false);
+  const [joined, setJoined] = useState(""), [callOpen, setCallOpen] = useState(false);
+  // Room menggantikan isi halaman. Menunya tetap ada, dan membuka halaman lain mengecilkannya menjadi bar.
+  const calling = callOpen && project.calls.some((c) => c.thread === joined && c.people.includes(me.id));
   const [teamOpen, setTeamOpen] = useState(false), [statusOpen, setStatusOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const output = project.outputs.find((o) => o.id === view);
 
   // Saluran yang sedang dibuka bisa dihapus anggota lain.
-  const place = isChannel(project, chatPlace.thread) ? chatPlace : { thread: "grup" };
+  const place = isChannel(project, chatPlace.thread) || peopleOf(base).some((m) => directThread(m.id) === chatPlace.thread) ? chatPlace : { thread: "grup" };
   // Beranda punya kotaknya sendiri dan halaman Agent sudah menampilkan threadnya, jadi panelnya tidak diulang di sana.
   // Di Obrolan panelnya hanya muncul kalau diminta, supaya tidak ada dua kotak pesan berdampingan.
   const [beside, setBeside] = useState(false);
@@ -92,7 +94,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
   // Panel yang menempel di layar lebar tidak boleh tiba-tiba menutupi layar kecil.
   useEffect(() => { if (!dockChat) showPanel(null); }, [dockChat]);
 
-  const openView = (id: string) => { setFocus(null); setMenuOpen(false); onView(id); main.current?.scrollTo({ top: 0 }); };
+  const openView = (id: string) => { setCallOpen(false); setFocus(null); setMenuOpen(false); onView(id); main.current?.scrollTo({ top: 0 }); };
   const reveal = () => { if (view === "beranda") openView("agent"); else if (view !== "agent") { setPanel("agent"); setBeside(true); } };
   const agent: AgentDesk = {
     ...desk, setAgentId: (agentId) => setDesk((d) => ({ ...d, agentId })), setAbout: (about) => setDesk((d) => ({ ...d, about })),
@@ -120,7 +122,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
       onView(target.id);
       if (!dockChat) showPanel(null);
     },
-  }), [project, people, me, base.send, base.invite, dockChat, desk, view, panel]);
+  }), [project, people, me, base.opened, base.send, base.invite, dockChat, desk, view, panel]);
 
   const sidebar = <AppSidebar org={org} view={view} onView={openView} menu={<><DropdownMenuItem onSelect={() => setStatusOpen(true)}><SmilePlus /> Atur status</DropdownMenuItem>{menu}</>} projects={<>
     <DropdownMenuItem onSelect={() => setTeamOpen(true)}><UserPlus /> Undang anggota</DropdownMenuItem>
@@ -152,7 +154,7 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}><SheetContent side="left" aria-describedby={undefined} className="gap-0 bg-[var(--stage)]! pt-9"><SheetTitle className="sr-only">Menu</SheetTitle>{sidebar}</SheetContent></Sheet>
         )}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background md:rounded-[1.25rem] md:border md:shadow-[0_3px_0_var(--lip)]">
-          <header className="@container flex h-14 shrink-0 items-center gap-1.5 border-b px-3 text-sm md:px-4">
+          <header className={`${calling ? "hidden" : "flex"} @container h-14 shrink-0 items-center gap-1.5 border-b px-3 text-sm md:px-4`}>
             {output ? <Button variant="ghost" onClick={() => openView("dokumen")}><ChevronLeft /> Dokumen</Button> : !wide && <p className="min-w-0 truncate px-1 text-base font-semibold"><Emblem of={project} /> {project.name}</p>}
             <div className={output || !wide ? "ml-auto shrink-0" : ""}><Finder onView={openView} onUnit={(outputId, unitId) => { onView(outputId); setFocus({ unitId }); }} onChat={openTalk} /></div>
             <div className="flex shrink-0 items-center gap-1.5 md:ml-auto">
@@ -165,12 +167,12 @@ export function WorkspaceShell({ view, onView, projects, menu, banner, org, sett
             </div>
           </header>
           {banner}
-          <CallBar camera={camera} onOpenNotes={openNotes} />
-          <main ref={main} className="min-h-0 flex-1 overflow-y-auto"><ErrorCatch key={view}>{output ? <OutputView key={output.id} output={output} focus={focus} onView={openView} /> : view === "agent" ? <AgentPage onView={openView} /> : view === "obrolan"
-            ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={(thread, withCamera) => { setCamera(withCamera); void base.send({ type: "call.join", thread }); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</ErrorCatch></main>
+          <CallBar joined={joined} open={calling} onOpen={setCallOpen} onJoined={setJoined} onOpenNotes={openNotes} />
+          <main ref={main} className={`min-h-0 flex-1 overflow-y-auto ${calling ? "hidden" : ""}`}><ErrorCatch key={view}>{output ? <OutputView key={output.id} output={output} focus={focus} onView={openView} /> : view === "agent" ? <AgentPage onView={openView} /> : view === "obrolan"
+            ? <ChatPage place={place} go={setPlace} onOpenNotes={openNotes} onCall={async (thread) => { setCallOpen(true); setJoined(thread); if (!(await base.send({ type: "call.join", thread }))) setJoined(""); }} /> : isSettings(view) ? <Settings view={view} groups={settingGroups} onView={openView} /> : pages[view]?.(openView)}</ErrorCatch></main>
           {!wide && <BottomBar view={view} onView={openView} onMenu={() => setMenuOpen(true)} />}
         </div>
-        {dockChat ? panelOpen && <aside aria-label={panel === "agent" ? "Panel agent" : "Panel obrolan"} className="arrive w-[22rem] shrink-0 overflow-hidden rounded-[1.25rem] border bg-background shadow-[0_3px_0_var(--lip)]"><ErrorCatch key={panel}>{side}</ErrorCatch></aside> : (
+        {dockChat ? panelOpen && !calling && <aside aria-label={panel === "agent" ? "Panel agent" : "Panel obrolan"} className="arrive w-[22rem] shrink-0 overflow-hidden rounded-[1.25rem] border bg-background shadow-[0_3px_0_var(--lip)]"><ErrorCatch key={panel}>{side}</ErrorCatch></aside> : (
           <Sheet open={panelOpen} onOpenChange={(open) => { if (!open) showPanel(null); }}><SheetContent aria-describedby={undefined} showCloseButton={false} className="data-[side=right]:w-full"><SheetTitle className="sr-only">{panel === "agent" ? "Agent" : "Obrolan"}</SheetTitle>{side}</SheetContent></Sheet>
         )}
       </div>

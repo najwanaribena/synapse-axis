@@ -2,7 +2,7 @@ import { type Message, nameOf, type Project } from "@/shared";
 import { ArrowUp, AtSign, BookmarkPlus, Ellipsis, ListPlus, MessageSquareReply, Trash2 } from "lucide-react";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { timeAgo } from "@/lib/dates";
-import { type ChatProps, roomName, useMarkRead } from "@/state/chat";
+import { type ChatProps, personOf, roomName, useMarkRead } from "@/state/chat";
 import { usePresence } from "@/state/presence";
 import { useWorkspace } from "@/state/workspace";
 import { ActorAvatar } from "../ActorAvatar";
@@ -33,7 +33,7 @@ export function MessageItem({ message, right, replies = [], onReply, onSave, onT
   if (message.event) return <li className="text-center text-sm text-muted-foreground">{message.text} · {timeAgo(message.at)}</li>;
   const asked = run && !project.messages.some((m) => m.text === run.prompt && m.thread === message.thread);
   const content = (message.text || (run?.state === "selesai" ? run.reply : "")).replace(/^@\S+\s+/, "");
-  const name = nameOf(project, message.from), canDelete = message.from === me.id || me.role === "Ketua";
+  const name = nameOf(project, message.from), canDelete = message.from === me.id || (me.role === "Ketua" && !personOf(message.thread));
   return (
     <li className={`group/item flex gap-3 text-[0.9375rem] ${right ? "flex-row-reverse" : ""}`}>
       <PresenceAvatar id={message.from} />
@@ -83,14 +83,14 @@ function Composer({ thread, root, placeholder }: { thread: string; root?: string
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }}
           className="max-h-40 min-h-9 resize-none border-0 bg-transparent px-2 py-1 shadow-none focus-visible:ring-0 dark:bg-transparent" />
         <div className="flex items-center justify-between">
-          <DropdownMenu>
+          {personOf(thread) ? <span /> : <DropdownMenu>
             <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="sm" className="text-muted-foreground"><AtSign /> Sebut</Button></DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52" onCloseAutoFocus={(e) => e.preventDefault()}>
               {project.agents.map((a) => <DropdownMenuItem key={a.id} onSelect={() => mention(a.handle)}><ActorAvatar project={project} id={a.id} /> {a.name}</DropdownMenuItem>)}
               <DropdownMenuSeparator />
               {project.members.filter((m) => m.id !== me.id).map((m) => <DropdownMenuItem key={m.id} onSelect={() => mention(firstName(m.name))}><ActorAvatar project={project} id={m.id} /> {m.name}</DropdownMenuItem>)}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu>}
           <Button type="submit" size="icon-sm" aria-label="Kirim" disabled={!text.trim()}><ArrowUp /></Button>
         </div>
       </div>
@@ -119,8 +119,8 @@ export function Conversation({ thread, root, go, onOpenNotes }: { thread: string
     <div className="flex min-h-0 flex-1 flex-col">
       <ol ref={list} aria-live="polite" aria-label={root ? "Balasan" : `Pesan di ${room}`} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {first && <><MessageItem message={first} right={first.from === me.id} {...actions} /><li className="border-b pb-2 text-sm text-muted-foreground">{shown.length ? `${shown.length} balasan` : "Belum ada balasan"}</li></>}
-        {!root && shown.length === 0 && <li className="text-sm text-muted-foreground">Belum ada obrolan di {room}. Tulis ke tim, atau sebut @{project.agents[0].handle} untuk memulai thread dengan agent.</li>}
-        {shown.map((m) => <MessageItem key={m.id} message={m} right={m.from === me.id} replies={root ? undefined : all.filter((r) => r.replyTo === m.id)} onReply={!root ? () => go({ thread, root: m.id }) : undefined} {...actions} />)}
+        {!root && shown.length === 0 && <li className="text-sm text-muted-foreground">{personOf(thread) ? `Belum ada pesan dengan ${room}. Anggota lain dan agent tidak bisa membacanya.` : `Belum ada obrolan di ${room}. Tulis ke tim, atau sebut @${project.agents[0].handle} untuk memulai thread dengan agent.`}</li>}
+        {shown.map((m) => <MessageItem key={m.id} message={m} right={m.from === me.id} replies={root ? undefined : all.filter((r) => r.replyTo === m.id)} onReply={!root && !personOf(thread) ? () => go({ thread, root: m.id }) : undefined} {...actions} />)}
       </ol>
       <Composer key={`${thread}${root ?? ""}`} thread={thread} root={root} placeholder={root ? "Tulis balasan" : `Tulis ke ${room}`} />
       {dialogs}

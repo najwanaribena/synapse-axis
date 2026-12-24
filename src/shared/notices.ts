@@ -35,7 +35,7 @@ export function notify(before: Project, after: Project, actor: ActorId, command?
     if (root) tell(before.messages.filter((m) => m.id === root || m.replyTo === root).map((m) => m.from).filter((id) => !mentioned.includes(id)), actor, `membalas di obrolan: ${short}`, link);
   }
   if (command?.type === "call.join" && !before.calls.some((h) => h.thread === command.thread)) {
-    tell([...people], actor, `memulai call di #${after.channels.find((c) => c.id === command.thread)?.name ?? "umum"}`, { kind: "obrolan", view: "obrolan", thread: command.thread });
+    tell([...people], actor, `masuk ke room #${after.channels.find((c) => c.id === command.thread)?.name ?? "umum"}`, { kind: "obrolan", view: "obrolan", thread: command.thread });
   }
   if (command?.type === "sprint.start" || command?.type === "sprint.complete") {
     const name = after.sprints.find((s) => s.id === command.sprintId)?.name;

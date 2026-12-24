@@ -60,10 +60,12 @@ export interface Message {
   id: string; thread: string; from: ActorId; text: string; at: number; runId?: string;
   /** Pesan utama yang dibalas. */ replyTo?: string;
   /** Thread yang dimulai dari pesan ini. */ opens?: string;
-  /** Kejadian, bukan ucapan, misalnya call selesai. */ event?: boolean;
+  /** Kejadian, bukan ucapan, dari versi lama yang mencatat akhir call. */ event?: boolean;
 }
 export interface Channel { id: string; name: string; createdBy: ActorId }
-/** Panggilan yang sedang berlangsung di satu saluran. Hilang setelah orang terakhir keluar. */
+/** Pesan pribadi antara dua orang. Disimpan terpisah dari project, jadi anggota lain dan agent tidak pernah menerimanya. */
+export interface Direct { id: string; from: ActorId; to: ActorId; text: string; at: number }
+/** Orang-orang yang sedang di room suara satu saluran. Hilang setelah orang terakhir keluar. */
 export interface Call { thread: string; people: ActorId[]; startedAt: number }
 export interface ContextItem { id: string; name: string; text: string; addedBy: ActorId; /** Isi sebelum perubahan terakhir. */ previous?: { name: string; text: string } }
 export interface Activity { id: string; actor: ActorId; text: string; at: number }

@@ -19,7 +19,7 @@ import { personalGroup } from "./SettingsPage";
 
 function Live({ id, view, user }: { id: string; view?: string; user: User }) {
   const { askLogout } = useSession(), [, navigate] = useLocation(), [deleting, setDeleting] = useState(false);
-  const { project, people, status, send } = useLiveProject(id, user.id, view ?? ""), { home } = useHome(user.id);
+  const { project, people, status, send, wire, opened } = useLiveProject(id, user.id, view ?? ""), { home } = useHome(user.id);
   const org = home?.orgs.find((o) => o.id === project?.orgId), members = project?.members, open = !!project?.open;
   const invite = useMemo(() => ({
     org: org?.name ?? "organisasi ini", open, orgPeople: org && canInvite(org, user.id) ? `/app/${org.id}/anggota` : undefined,
@@ -38,7 +38,7 @@ function Live({ id, view, user }: { id: string; view?: string; user: User }) {
   const remove = async () => { if (await change(`/projects/${id}`, { method: "DELETE" })) { toast("Project dihapus"); navigate(org ? `/app/${org.id}` : "/app"); } };
   return (
     <>
-      <WorkspaceShell project={project} me={me} invite={invite} send={send} people={people} org={org?.name} settings={settings} onDelete={() => setDeleting(true)} view={resolveView(project, view)} onView={(v) => navigate(`/p/${id}/${v}`)}
+      <WorkspaceShell project={project} me={me} invite={invite} send={send} wire={wire} opened={opened} people={people} org={org?.name} settings={settings} onDelete={() => setDeleting(true)} view={resolveView(project, view)} onView={(v) => navigate(`/p/${id}/${v}`)}
         banner={status === "terputus" && <p role="status" className="bg-tag-red px-4 py-1.5 text-sm text-tag-red-ink">Koneksi terputus. Menyambung ulang, dan perubahan baru belum tersimpan.</p>}
         projects={<>
           <DropdownMenuRadioGroup value={id} onValueChange={(next) => navigate(`/p/${next}`)}>{home?.orgs.map((o) => { const inside = projects.filter((p) => p.orgId === o.id); return inside.length > 0 && <Fragment key={o.id}><DropdownMenuLabel>{o.name}</DropdownMenuLabel>{inside.map((p) => <DropdownMenuRadioItem key={p.id} value={p.id}><Emblem of={p} /> {p.name}</DropdownMenuRadioItem>)}</Fragment>; })}</DropdownMenuRadioGroup>

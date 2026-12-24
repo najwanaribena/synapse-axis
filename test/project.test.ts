@@ -304,7 +304,7 @@ describe("obrolan", () => {
     expect(p.calls.map((h) => [h.thread, h.people])).toEqual([["publikasi", ["sari", "dimas"]], ["grup", ["rina"]]]);
     p = apply(p, "rina", { type: "call.leave", thread: "grup", note: "Poster A3" });
     expect(p.calls).toHaveLength(1);
-    expect(p.messages.slice(-2).map((m) => m.text)).toEqual(["Call selesai, 1 menit", "Catatan call:\nPoster A3"]);
+    expect(p.messages.at(-1)!.text).toBe("Catatan room:\nPoster A3");
   });
 });
 

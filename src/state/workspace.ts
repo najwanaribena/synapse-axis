@@ -19,6 +19,9 @@ export interface AgentDesk {
   ask: (text: string, more?: { about?: About; agentId?: string; fresh?: boolean }) => Promise<boolean>;
 }
 
+/** Jalur untuk berkenalan dengan peserta call lain. */
+export interface Wire { /** Tanpa `to`, ke semua peserta. */ send: (to: string | undefined, data: object) => void; listen: (f: (from: string, data: unknown) => void) => () => void }
+
 export interface Workspace {
   agent: AgentDesk;
   invite: InviteMethod;
@@ -28,6 +31,9 @@ export interface Workspace {
   send: (command: Command) => Promise<boolean>;
   /** Siapa yang online dan status mereka. Dibaca lewat `usePresence`. */
   people: Presence[];
+  wire: Wire;
+  /** Bertambah setiap kali sambungan ke server pulih. */
+  opened: number;
   /** Membuka hasil dari sebuah tugas, langsung di bagian yang berubah. */
   openResult: (taskId: string) => void;
   openTask: (taskId: string) => void;

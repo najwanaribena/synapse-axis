@@ -6,7 +6,7 @@ export const uid = () => crypto.randomUUID();
 /** Kesalahan yang pesannya aman ditampilkan ke pengguna. */
 export class CommandError extends Error {}
 
-const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 30, history: 10, sprints: 40, rules: 20, channels: 20 };
+const LIMITS = { messages: 1000, runs: 80, activity: 100, tasks: 400, agents: 12, context: 40, outputs: 30, history: 10, sprints: 40, rules: 20, channels: 20, call: 8 };
 
 export const findAgent = (p: Project, id: ActorId) => p.agents.find((a) => a.id === id);
 export const nameOf = (p: Project, id: ActorId) => p.members.find((m) => m.id === id)?.name ?? findAgent(p, id)?.name ?? "Mantan anggota";
@@ -247,19 +247,20 @@ export function act(p: Project, actor: ActorId, c: Command): Project {
       return log({ ...p, channels: p.channels.filter((x) => x !== channel), messages: p.messages.filter(keep), calls: p.calls.filter(keep) }, actor, `menghapus saluran #${channel.name}`);
     }
     case "call.join": {
-      if (!isChannel(p, c.thread)) throw new CommandError("Call hanya bisa dibuka di saluran.");
-      // Satu orang hanya bisa berada di satu call.
+      if (!isChannel(p, c.thread)) throw new CommandError("Room hanya ada di saluran.");
+      // Satu orang hanya bisa berada di satu room.
       const others = p.calls.map((h) => ({ ...h, people: h.people.filter((id) => id !== actor) })).filter((h) => h.people.length);
       const running = others.find((h) => h.thread === c.thread);
+      // Setiap orang mengirim gambarnya langsung ke semua orang lain, jadi lebih dari ini terlalu berat.
+      if (running && running.people.length >= LIMITS.call) throw new CommandError(`Room ini sudah penuh. Batasnya ${LIMITS.call} orang.`);
       return { ...p, calls: running ? others.map((h) => (h === running ? { ...h, people: [...h.people, actor] } : h)) : [...others, { thread: c.thread, people: [actor], startedAt: Date.now() }] };
     }
     case "call.leave": {
       const call = p.calls.find((h) => h.thread === c.thread && h.people.includes(actor));
       if (!call) return p;
       const people = call.people.filter((id) => id !== actor);
-      let next: Project = { ...p, calls: p.calls.flatMap((h) => (h !== call ? h : people.length ? { ...h, people } : [])) };
-      if (!people.length) next = addMessage(next, c.thread, actor, `Call selesai, ${Math.max(1, Math.round((Date.now() - call.startedAt) / 60_000))} menit`, { event: true });
-      return c.note ? addMessage(next, c.thread, actor, `Catatan call:\n${c.note}`) : next;
+      const next: Project = { ...p, calls: p.calls.flatMap((h) => (h !== call ? h : people.length ? { ...h, people } : [])) };
+      return c.note ? addMessage(next, c.thread, actor, `Catatan room:\n${c.note}`) : next;
     }
     case "run.confirm": {
       const run = p.runs.find((r) => r.id === c.runId);

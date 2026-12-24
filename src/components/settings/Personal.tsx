@@ -45,7 +45,7 @@ export function Profile({ user }: { user: User }) {
 const themes: [ThemeChoice, string, typeof Sun][] = [["system", "Ikuti perangkat", Monitor], ["light", "Terang", Sun], ["dark", "Gelap", Moon]];
 const kinds: [NoticeKind, string, string][] = [
   ["tugas", "Tugas", "Saat kamu diberi tugas atau ada tugas yang tertahan"], ["komentar", "Komentar", "Saat tugasmu dikomentari"],
-  ["draf", "Draf agent", "Saat ada draf baru atau drafmu diputuskan"], ["obrolan", "Obrolan dan call", "Saat kamu disebut, dibalas, atau ada call dimulai"],
+  ["draf", "Draf agent", "Saat ada draf baru atau drafmu diputuskan"], ["obrolan", "Obrolan dan room", "Saat kamu disebut, dibalas, atau ada yang masuk ke room kosong"],
   ["sprint", "Sprint", "Saat sprint dimulai atau selesai"],
 ];
 
