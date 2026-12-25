@@ -138,8 +138,8 @@ Diuji pada 25 Desember 2026 dengan Google Chrome. Ukuran HP memakai layar tiruan
 
 - **Website yang sudah di-deploy:** <https://synapse.bohonpiner.site>
 - **Repository source code:** <https://github.com/najwanaribena/synapse-axis>
-- **Video demo (maksimal 3 menit):** [menyusul]
-- **Dokumen ringkasan PDF:** [docs/Ringkasan-Karya-Synapse.pdf](docs/Ringkasan-Karya-Synapse.pdf)
+- **Video demo (maksimal 3 menit):** <https://drive.google.com/file/d/1zPVf-EZnwaXD64rUeGAv3p46AEl-4OYe/view?usp=sharing>
+- **Dokumen ringkasan PDF:** `Ringkasan-Karya-Synapse.pdf`, dikirim lewat formulir pengumpulan
 
 ## 9. Akun Demonstrasi untuk Juri
 
@@ -167,6 +167,7 @@ Bahan pihak ketiga yang dipakai:
 | wouter | Unlicense |
 | Google Sans Flex, Funnel Sans, Hedvig Letters Serif, Geist Mono (huruf) | SIL Open Font License 1.1 |
 | Ilustrasi 3D untuk slides di `public/art`, dari [3dicons.co](https://3dicons.co) | CC0 |
+| Musik video demo, "Funky Chunk" oleh Kevin MacLeod ([incompetech.com](https://incompetech.com)) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 ---
 
