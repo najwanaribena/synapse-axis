@@ -1772,9 +1772,9 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
   --line: color-mix(in srgb, var(--border) 70%, transparent);
-  --soft: light-dark(#edf1fc, #30364d);
-  --soft-line: light-dark(#c9d3f2, #4c5678);
-  --soft-ink: light-dark(#33437c, #c9d2f5);
+  /* Judul kolom biru slate, sedangkan baris total abu-abu, supaya keduanya tidak tertukar. */
+  --slate: light-dark(#52668f, #4a5a80);
+  --slate-ink: light-dark(#3f5380, #b9c6e8);
 }
 .grid-table :is(th, td) {
   padding: 0.65em 1em;
@@ -1793,9 +1793,9 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   z-index: 1;
 }
 .grid-table thead tr:last-child > :is(th, td) {
-  background: var(--soft);
-  color: var(--soft-ink);
-  border-bottom-color: var(--soft-line);
+  background: var(--slate);
+  color: #fff;
+  border-bottom-color: var(--slate);
   font-weight: 600;
 }
 .grid-table .letters ~ tr > :is(th, td) {
@@ -1860,19 +1860,17 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
 .grid-table .group td:not(.no),
 .grid-table .group:hover td:not(.no) {
   font-weight: 600;
-  color: var(--soft-ink);
-  background: color-mix(in srgb, var(--soft) 45%, transparent);
+  color: var(--slate-ink);
+  background: color-mix(in srgb, var(--slate) 9%, transparent);
 }
 .grid-table .subtotal td:not(.no) {
   font-weight: 600;
-  background: color-mix(in srgb, var(--muted) 70%, transparent);
 }
 .grid-table .total td:not(.no),
 .grid-table .total:hover td:not(.no) {
   font-weight: 700;
-  border-top: 1px solid var(--soft-line);
-  background: var(--soft);
-  color: var(--soft-ink);
+  border-top: 2px solid var(--slate);
+  background: light-dark(#eceef2, #3a3c45);
 }
 .grid-table .label {
   display: inline-block;
@@ -1924,7 +1922,7 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   left: 0;
   z-index: -1;
   border-radius: 0.3em;
-  background: light-dark(#dbe3fa, #3f4a72);
+  background: light-dark(#d5ddee, #465272);
 }
 .grid-table .failed {
   color: var(--destructive);

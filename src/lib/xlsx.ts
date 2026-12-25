@@ -28,7 +28,7 @@ const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',
 const looks = {
     biasa: [0, 0, 1],
     subtotal: [1, 4, 1],
-    total: [3, 3, 2],
+    total: [1, 3, 2],
     kelompok: [3, 5, 1],
     judul: [2, 2, 1],
   },
@@ -60,7 +60,7 @@ const cellStyles = Object.entries(looks).flatMap(([look, [f, c, b]]) =>
     return `<xf numFmtId="${look === "judul" ? 0 : formats[kind]}" fontId="${f}" fillId="${c}" borderId="${b}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"${side && ` horizontal="${side}"`}${wide ? ' wrapText="1"' : ""}/></xf>`;
   }),
 );
-const styles = `${HEAD}<styleSheet xmlns="${MAIN}"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="0.0&quot;%&quot;"/></numFmts><fonts count="4">${font(false, "14151B")}${font(true, "14151B")}${font(true, "33437C")}${font(true, "33437C")}</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${["EDF1FC", "EDF1FC", "F8F9FC", "F7F9FE"].map(fill).join("")}</fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${border("<top/>")}${border('<top style="thin"><color rgb="FFC9D3F2"/></top>')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${cellStyles.length}">${cellStyles.join("")}</cellXfs></styleSheet>`;
+const styles = `${HEAD}<styleSheet xmlns="${MAIN}"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="0.0&quot;%&quot;"/></numFmts><fonts count="4">${font(false, "14151B")}${font(true, "14151B")}${font(true, "FFFFFF")}${font(true, "3F5380")}</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${["52668F", "ECEEF2", "FFFFFF", "F0F2F6"].map(fill).join("")}</fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${border("<top/>")}${border('<top style="medium"><color rgb="FF52668F"/></top>')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${cellStyles.length}">${cellStyles.join("")}</cellXfs></styleSheet>`;
 
 /** Excel membatasi nama lembar 31 huruf, tanpa beberapa tanda, dan tidak boleh kembar. */
 function sheetNames(sheets: Sheet[]): string[] {
@@ -154,7 +154,7 @@ export function xlsxOf(sheets: Sheet[]): Uint8Array<ArrayBuffer> {
     const bars = header
       .map((h, c) =>
         numeric[c] && last > 1 && formatOf(h, rows[1][c]) === "persen"
-          ? `<conditionalFormatting sqref="${columnName(c)}2:${columnName(c)}${last}"><cfRule type="dataBar" priority="${c + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="num" val="${whole[c] ? 100 : 1}"/><color rgb="FFDBE3FA"/></dataBar></cfRule></conditionalFormatting>`
+          ? `<conditionalFormatting sqref="${columnName(c)}2:${columnName(c)}${last}"><cfRule type="dataBar" priority="${c + 1}"><dataBar><cfvo type="num" val="0"/><cfvo type="num" val="${whole[c] ? 100 : 1}"/><color rgb="FFD5DDEE"/></dataBar></cfRule></conditionalFormatting>`
           : "",
       )
       .join("");
