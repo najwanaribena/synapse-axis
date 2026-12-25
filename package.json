@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:online": "API_URL=https://synapse.bohonpiner.site VITE_AUTH_LIVE=1 vite",
     "build": "bun run check && vite build",
     "preview": "vite preview",
     "test": "bun test",
