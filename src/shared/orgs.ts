@@ -35,7 +35,7 @@ export interface OrgInfo {
   hidden?: Block[];
   news?: { id: string; text: string; by: string; at: number }[];
   links?: { id: string; name: string; url: string }[];
-  /** Hanya Pemilik dan Admin yang boleh membuat project. */ closed?: boolean;
+  /** Anggota biasa juga boleh membuat project. */ anyCreate?: boolean;
   /** Anggota biasa juga boleh mengundang orang. */ anyInvite?: boolean;
   /** Project baru terbuka untuk semua orang. */ openFirst?: boolean;
 }
@@ -66,10 +66,10 @@ export interface Prefs {
 const plainLook: OrgLook = { hue: "biru", pattern: "titik", mascot: "umum" };
 export const lookOf = (org: OrgInfo): OrgLook => ({ ...plainLook, ...org.look });
 export const roleIn = (org: Org, id: string) => org.people.find((p) => p.id === id)?.role;
-/** Pemilik dan Admin mengatur organisasi serta mengundang orang. */
+/** Pemilik dan Admin mengatur organisasi, membuat project, serta mengundang orang. */
 export const manages = (org: Org, id: string) => roleIn(org, id) === "Pemilik" || roleIn(org, id) === "Admin";
 export const canInvite = (org: Org, id: string) => manages(org, id) || (!!org.anyInvite && !!roleIn(org, id));
-export const canCreate = (org: Org, id: string) => manages(org, id) || (!org.closed && !!roleIn(org, id));
+export const canCreate = (org: Org, id: string) => manages(org, id) || (!!org.anyCreate && !!roleIn(org, id));
 /** Mengubah orang lain: Pemilik ke semua orang, Admin hanya ke Anggota biasa. */
 export const canManage = (org: Org, actor: string, id: string) =>
   roleIn(org, actor) === "Pemilik" || (roleIn(org, actor) === "Admin" && roleIn(org, id) === "Anggota");
@@ -90,7 +90,7 @@ export const orgCommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("org.block"), block: z.enum(blocks), shown: z.boolean() }),
   z.object({
     type: z.literal("org.rights"),
-    closed: z.boolean().optional(),
+    anyCreate: z.boolean().optional(),
     anyInvite: z.boolean().optional(),
     openFirst: z.boolean().optional(),
   }),

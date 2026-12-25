@@ -171,8 +171,8 @@ export function OrgLookPanels({ org }: { org: Org }) {
           <Switch
             label="Semua orang boleh membuat project"
             text="Kalau dimatikan, hanya Pemilik dan Admin yang boleh"
-            checked={!org.closed}
-            onChange={(on) => void sendOrg(org.id, { type: "org.rights", closed: !on })}
+            checked={!!org.anyCreate}
+            onChange={(anyCreate) => void sendOrg(org.id, { type: "org.rights", anyCreate })}
           />
           <Switch
             label="Semua orang boleh mengundang"
