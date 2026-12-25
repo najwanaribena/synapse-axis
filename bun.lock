@@ -14,7 +14,6 @@
         "cn": "^0.5.2",
         "diff": "^9.0.0",
         "fflate": "^0.8.4",
-        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
         "lucide-react": "^1.96.0",
         "pdfjs-dist": "^6.5.438",
         "radix-ui": "^1.9.1",
@@ -27,6 +26,7 @@
         "three": "^0.188.0",
         "tw-animate-css": "^1.5.0",
         "wouter": "^3.13.0",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -35,6 +35,7 @@
         "@types/react-dom": "^19.3.0",
         "@types/three": "^0.188.0",
         "@vitejs/plugin-react": "^6.4.0",
+        "prettier": "3.10.3",
         "tailwindcss": "^4.3.5",
         "typescript": "^7.1.2",
         "vite": "^8.4.5",
@@ -847,6 +848,8 @@
     "postcss-selector-parser": ["postcss-selector-parser@7.2.1", "", { "dependencies": { "util-deprecate": "^1.0.2" } }, "sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ=="],
 
     "powershell-utils": ["powershell-utils@0.2.1", "", {}, "sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A=="],
+
+    "prettier": ["prettier@3.10.3", "", { "bin": { "prettier": "bin/prettier.cjs" } }, "sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA=="],
 
     "pretty-ms": ["pretty-ms@9.3.1", "", { "dependencies": { "parse-ms": "^4.0.0" } }, "sha512-HzMy3Geq23nVALD/M2LliU+F+M+gVNsvkQWWqeBZ8HDiCgzo6YPJ/Omrmtq24EFrIsk0a3EkQGEd7bDOo+IhGA=="],
 

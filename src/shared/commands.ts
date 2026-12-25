@@ -6,15 +6,30 @@ const line = (max: number) => z.string().trim().min(1).max(max);
 /** Kira-kira 30 halaman. */
 export const MAX_NOTE = 80_000;
 /** Kosong, atau tanggal yang benar-benar ada di abad ini. */
-export const isDate = (v: string) => { const at = /^20\d\d-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00Z`) : null; return !!at && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v); };
+export const isDate = (v: string) => {
+  const at = /^20\d\d-\d\d-\d\d$/.test(v) ? new Date(`${v}T00:00Z`) : null;
+  return !!at && !Number.isNaN(at.getTime()) && at.toISOString().startsWith(v);
+};
 const date = z.string().refine((v) => !v || isDate(v), "Tanggalnya belum benar.");
 
-export const taskPatch = z.object({
-  title: line(120), description: z.string().max(4000), owner: id, status: z.enum(taskStatuses), priority: z.enum(priorities),
-  start: date, due: date, blocked: z.string().max(200), dependsOn: z.array(id).max(20),
-  type: z.enum(taskTypes), epicId: z.string().max(64), sprintId: z.string().max(64), hue: z.enum(hues),
-  checklist: z.array(z.object({ id, text: line(200), done: z.boolean() })).max(50),
-}).partial();
+export const taskPatch = z
+  .object({
+    title: line(120),
+    description: z.string().max(4000),
+    owner: id,
+    status: z.enum(taskStatuses),
+    priority: z.enum(priorities),
+    start: date,
+    due: date,
+    blocked: z.string().max(200),
+    dependsOn: z.array(id).max(20),
+    type: z.enum(taskTypes),
+    epicId: z.string().max(64),
+    sprintId: z.string().max(64),
+    hue: z.enum(hues),
+    checklist: z.array(z.object({ id, text: line(200), done: z.boolean() })).max(50),
+  })
+  .partial();
 export type TaskPatch = z.infer<typeof taskPatch>;
 
 const when = z.discriminatedUnion("event", [
@@ -42,7 +57,17 @@ export const commandSchema = z.discriminatedUnion("type", [
   /** `note` dikirim ke salurannya sebagai pesan. */
   z.object({ type: z.literal("call.leave"), thread: id, note: z.string().trim().max(3900) }),
   /** Satu-satunya jalan ke agent. `fresh` membuka thread baru dengan id dari pengirim; `outputId`, `unitId`, dan `taskId` adalah benda yang sedang dibicarakan. */
-  z.object({ type: z.literal("thread.send"), thread: id, fresh: z.boolean().optional(), text: line(4000), agentId: id.optional(), outputId: id.optional(), unitId: id.optional(), taskId: id.optional(), /** Teks yang diblok di dokumen. */ quote: line(2000).optional() }),
+  z.object({
+    type: z.literal("thread.send"),
+    thread: id,
+    fresh: z.boolean().optional(),
+    text: line(4000),
+    agentId: id.optional(),
+    outputId: id.optional(),
+    unitId: id.optional(),
+    taskId: id.optional(),
+    /** Teks yang diblok di dokumen. */ quote: line(2000).optional(),
+  }),
   z.object({ type: z.literal("thread.update"), threadId: id, title: line(80) }),
   z.object({ type: z.literal("thread.delete"), threadId: id }),
   /** Mengizinkan atau membatalkan yang menunggu izin di sebuah jawaban. */
@@ -52,7 +77,12 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draft.approve"), outputId: id, unitId: id, draftId: id.optional() }),
   z.object({ type: z.literal("draft.reject"), outputId: id, unitId: id, draftId: id.optional() }),
   z.object({ type: z.literal("unit.restore"), outputId: id, unitId: id }),
-  z.object({ type: z.literal("unit.move"), outputId: id, unitId: id, by: z.union([z.literal(-1), z.literal(1)]) }),
+  z.object({
+    type: z.literal("unit.move"),
+    outputId: id,
+    unitId: id,
+    by: z.union([z.literal(-1), z.literal(1)]),
+  }),
   z.object({ type: z.literal("unit.delete"), outputId: id, unitId: id }),
   z.object({ type: z.literal("output.add"), name: line(60), kind: z.enum(outputTypes) }),
   z.object({ type: z.literal("output.update"), outputId: id, name: line(60) }),
@@ -70,14 +100,33 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("rule.add"), when, then }),
   z.object({ type: z.literal("rule.toggle"), ruleId: id, enabled: z.boolean() }),
   z.object({ type: z.literal("rule.delete"), ruleId: id }),
-  z.object({ type: z.literal("context.add"), name: line(60), text: line(MAX_NOTE), picture: z.string().regex(/^\/api\/pictures\/[\w-]{1,60}$/).optional() }),
+  z.object({
+    type: z.literal("context.add"),
+    name: line(60),
+    text: line(MAX_NOTE),
+    picture: z
+      .string()
+      .regex(/^\/api\/pictures\/[\w-]{1,60}$/)
+      .optional(),
+  }),
   z.object({ type: z.literal("context.update"), contextId: id, name: line(60), text: line(MAX_NOTE) }),
-  z.object({ type: z.literal("project.update"), name: line(60), goal: z.string().trim().max(200), icon: z.string().min(1).max(16), target: date.optional() }),
+  z.object({
+    type: z.literal("project.update"),
+    name: line(60),
+    goal: z.string().trim().max(200),
+    icon: z.string().min(1).max(16),
+    target: date.optional(),
+  }),
   z.object({ type: z.literal("member.remove"), memberId: id }),
   /** Menyerahkan peran Ketua. Pengirimnya menjadi Anggota. */
   z.object({ type: z.literal("member.lead"), memberId: id }),
   z.object({ type: z.literal("context.delete"), contextId: id }),
-  z.object({ type: z.literal("agent.add"), name: line(30), role: z.enum(agentRoles), instruction: z.string().trim().max(1000) }),
+  z.object({
+    type: z.literal("agent.add"),
+    name: line(30),
+    role: z.enum(agentRoles),
+    instruction: z.string().trim().max(1000),
+  }),
   z.object({ type: z.literal("agent.delete"), agentId: id }),
 ]);
 export type Command = z.infer<typeof commandSchema>;

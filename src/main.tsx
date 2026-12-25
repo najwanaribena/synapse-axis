@@ -7,5 +7,12 @@ import "./index.css";
 import { SessionProvider } from "./lib/session";
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><ErrorCatch page><SessionProvider><App /><Toaster position="top-center" offset={64} mobileOffset={{ top: 64 }} /></SessionProvider></ErrorCatch></StrictMode>,
+  <StrictMode>
+    <ErrorCatch page>
+      <SessionProvider>
+        <App />
+        <Toaster position="top-center" offset={64} mobileOffset={{ top: 64 }} />
+      </SessionProvider>
+    </ErrorCatch>
+  </StrictMode>,
 );

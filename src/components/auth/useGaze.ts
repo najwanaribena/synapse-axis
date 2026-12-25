@@ -9,8 +9,13 @@ export function useGaze<T extends HTMLElement>() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         for (const el of root.current?.querySelectorAll<HTMLElement>("[data-gaze]") ?? []) {
-          const r = el.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2), far = Math.hypot(dx, dy) || 1, pull = Math.min(1, far / 160);
-          el.style.setProperty("--ex", `${(dx / far) * pull}`); el.style.setProperty("--ey", `${(dy / far) * pull}`);
+          const r = el.getBoundingClientRect(),
+            dx = x - (r.left + r.width / 2),
+            dy = y - (r.top + r.height / 2),
+            far = Math.hypot(dx, dy) || 1,
+            pull = Math.min(1, far / 160);
+          el.style.setProperty("--ex", `${(dx / far) * pull}`);
+          el.style.setProperty("--ey", `${(dy / far) * pull}`);
         }
       });
     };
@@ -20,8 +25,15 @@ export function useGaze<T extends HTMLElement>() {
       const r = e.target.getBoundingClientRect();
       look(Math.min(r.right, r.left + 24 + e.target.value.length * 9), r.top + r.height / 2);
     };
-    addEventListener("pointermove", pointer, { passive: true }); addEventListener("focusin", field); addEventListener("input", field);
-    return () => { cancelAnimationFrame(frame); removeEventListener("pointermove", pointer); removeEventListener("focusin", field); removeEventListener("input", field); };
+    addEventListener("pointermove", pointer, { passive: true });
+    addEventListener("focusin", field);
+    addEventListener("input", field);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener("pointermove", pointer);
+      removeEventListener("focusin", field);
+      removeEventListener("input", field);
+    };
   }, []);
   return root;
 }
