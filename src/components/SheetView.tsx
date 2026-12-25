@@ -5,7 +5,11 @@ import {
   FormulaError,
   formatOf,
   isActive,
+  isGroupRow,
+  isIndexColumn,
+  isSubtotalRow,
   isTotalRow,
+  isWholePercent,
   nameOf,
   type Output,
   parseCsv,
@@ -24,6 +28,30 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 /** Baris yang digambar di layar. Sisanya tetap ikut dihitung dan diunduh. */
 const MAX_ROWS = 500;
+
+const hues = ["blue", "green", "amber", "pink", "violet", "gray"];
+const meanings: [RegExp, string][] = [
+  [/^belum (lunas|bayar|dibayar)/i, "red"],
+  [/^(belum|tidak)/i, "gray"],
+  [/^(telat|terlambat|batal|ditolak|gagal|alpa|habis|kurang|tinggi)/i, "red"],
+  [/^(sudah|lunas|selesai|disetujui|hadir|aman|cukup|siap|ya$)/i, "green"],
+  [/^(proses|diproses|menunggu|sebagian|dp|izin|sakit|tunda|tertarik|perlu)/i, "amber"],
+  [/^(sedang|berjalan|dikerjakan|terkirim|dihubungi)/i, "blue"],
+];
+/** Kolom seperti Status atau Divisi yang isinya berulang diberi warna, supaya cepat dibaca. Hasilnya: isi sel ke warna. */
+function labelsOf(header: string, cells: string[]): Map<string, string> | null {
+  if (!/^(status|kategori|jenis|divisi|bidang|prioritas|kelompok|tipe|kehadiran)\b/i.test(header))
+    return null;
+  const kinds = [...new Set(cells.filter((c) => c))];
+  if (!kinds.length || kinds.length > 8 || kinds.some((k) => k.length > 28)) return null;
+  const plain = !/^(status|prioritas|kehadiran)/i.test(header);
+  return new Map(
+    kinds.map((k, i) => [
+      k,
+      (!plain && meanings.find(([rule]) => rule.test(k))?.[1]) || hues[i % hues.length],
+    ]),
+  );
+}
 
 /** Satu lembar yang sudah dihitung. `before` menandai sel yang berubah dari versi resmi. */
 export function Grid({
@@ -48,6 +76,24 @@ export function Grid({
       rows.slice(1).some((r) => r[c]) &&
       values.slice(1).every((r) => r[c] === "" || typeof r[c] === "number" || r[c] instanceof FormulaError),
   );
+  const whole = header.map((_, c) => isWholePercent(rows, values, c)),
+    labels = header.map((h, c) =>
+      numeric[c]
+        ? null
+        : labelsOf(
+            h,
+            values.slice(1).map((r, i) => (isTotalRow(rows[i + 1]) ? "" : String(r[c]))),
+          ),
+    ),
+    isLong = (c: number) => rows.some((r, i) => i && !isGroupRow(r) && r[c].length > 20),
+    name = header.findIndex((h, c) => !numeric[c] && !labels[c] && !isIndexColumn(h)),
+    looks = header.map((h, c) =>
+      isIndexColumn(h)
+        ? "index"
+        : numeric[c]
+          ? "number"
+          : `${c === name ? "name" : ""} ${isLong(c) ? "long" : ""}`,
+    );
   return (
     <table className="grid-table">
       <thead>
@@ -68,7 +114,7 @@ export function Grid({
             </td>
           )}
           {header.map((h, c) => (
-            <th key={c} scope="col" className={numeric[c] ? "number" : ""}>
+            <th key={c} scope="col" className={looks[c]}>
               {h}
             </th>
           ))}
@@ -76,27 +122,51 @@ export function Grid({
       </thead>
       <tbody>
         {rows.slice(1, limit).map((row, i) => (
-          <tr key={i} className={isTotalRow(row) ? "total" : ""}>
+          <tr
+            key={i}
+            className={
+              isSubtotalRow(row) ? "subtotal" : isTotalRow(row) ? "total" : isGroupRow(row) ? "group" : ""
+            }
+          >
             {!plain && (
               <td aria-hidden className="no">
                 {i + 2}
               </td>
             )}
-            {row.map((raw, c) => {
-              const value = values[i + 1][c],
-                failed = value instanceof FormulaError,
-                changed = before && (before[i + 1]?.[c] ?? "") !== raw;
-              return (
-                <td
-                  key={c}
-                  title={failed ? value.message : raw.startsWith("=") ? raw : undefined}
-                  className={`${numeric[c] ? "number" : ""} ${failed ? "failed" : ""} ${changed ? "changed" : ""}`}
-                >
-                  {failed ? "Salah rumus" : showValue(value, formatOf(header[c], raw))}
-                  {changed && before[i + 1]?.[c] ? <del>{before[i + 1][c]}</del> : null}
-                </td>
-              );
-            })}
+            {isGroupRow(row) && !before ? (
+              <td colSpan={row.length}>{row.find((c) => c)}</td>
+            ) : (
+              row.map((raw, c) => {
+                const value = values[i + 1][c],
+                  failed = value instanceof FormulaError,
+                  changed = before && (before[i + 1]?.[c] ?? "") !== raw,
+                  format = formatOf(header[c], raw),
+                  label = !failed && !isTotalRow(row) && labels[c]?.get(String(value)),
+                  text = failed ? "Salah rumus" : showValue(value, format, whole[c]);
+                return (
+                  <td
+                    key={c}
+                    title={failed ? value.message : raw.startsWith("=") ? raw : undefined}
+                    className={`${looks[c]} ${failed ? "failed" : ""} ${changed ? "changed" : ""}`}
+                  >
+                    {label && !changed ? (
+                      <span className={`label ${label}`}>{text}</span>
+                    ) : format === "persen" && typeof value === "number" && !changed && !isTotalRow(row) ? (
+                      <span className="share">
+                        <span
+                          aria-hidden
+                          style={{ width: `${Math.min(100, Math.max(0, value * (whole[c] ? 1 : 100)))}%` }}
+                        />
+                        {text}
+                      </span>
+                    ) : (
+                      text
+                    )}
+                    {changed && before[i + 1]?.[c] ? <del>{before[i + 1][c]}</del> : null}
+                  </td>
+                );
+              })
+            )}
           </tr>
         ))}
       </tbody>

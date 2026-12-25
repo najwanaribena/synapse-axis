@@ -97,6 +97,59 @@ export const budgetTable = `| Pos | Biaya |
 | Cadangan | Rp1.000.000 |
 | **Total** | **Rp45.000.000** |`;
 
+/** RAB contoh. Rumusnya dihitung saat ditampilkan, jadi mengubah satu harga mengubah semua totalnya. */
+const budgetSheets = {
+  rab: `No,Uraian,Volume,Satuan,Harga Satuan (Rp),Jumlah (Rp),Keterangan
+A. Hadiah,,,,,,
+1,Juara 1,1,paket,10000000,=C3*E3,
+2,Juara 2,1,paket,5000000,=C4*E4,
+3,Juara 3,1,paket,3000000,=C5*E5,
+Subtotal,,,,,=SUM(F3:F5),
+B. Konsumsi 24 jam,,,,,,
+1,Makan utama,500,porsi,15000,=C8*E8,"250 orang, 2 kali"
+2,Snack,500,porsi,7000,=C9*E9,"250 orang, 2 kali"
+3,Air minum,20,dus,50000,=C10*E10,
+Subtotal,,,,,=SUM(F8:F10),
+C. Tempat dan perlengkapan,,,,,,
+1,Sewa aula 24 jam,1,hari,2000000,=C13*E13,
+2,Listrik dan internet,1,paket,1000000,=C14*E14,
+3,Meja dan kursi,100,set,15000,=C15*E15,
+4,Sound system dan proyektor,1,paket,1500000,=C16*E16,
+5,Papan tulis dan ATK,10,set,100000,=C17*E17,
+6,Kabel rol dan stop kontak,10,unit,50000,=C18*E18,
+Subtotal,,,,,=SUM(F13:F18),
+D. Publikasi,,,,,,
+1,Poster cetak,50,lembar,20000,=C21*E21,
+2,Spanduk,5,buah,150000,=C22*E22,
+3,Sertifikat,230,lembar,5000,=C23*E23,
+4,Paket foto dan video,1,paket,600000,=C24*E24,
+Subtotal,,,,,=SUM(F21:F24),
+E. Juri dan mentor,,,,,,
+1,Honor juri,5,orang,400000,=C27*E27,
+2,Honor mentor,4,orang,250000,=C28*E28,
+Subtotal,,,,,=SUM(F27:F28),
+F. Cadangan,,,,,,
+1,Biaya tak terduga,1,paket,1000000,=C31*E31,
+Subtotal,,,,,=SUM(F31:F31),
+Total,,,,,=F6+F11+F19+F25+F29+F32,`,
+  ringkasan: `No,Pos,Jumlah (Rp),Porsi (%)
+1,Hadiah,=RAB!F6,=C2/$C$8
+2,Konsumsi 24 jam,=RAB!F11,=C3/$C$8
+3,Tempat dan perlengkapan,=RAB!F19,=C4/$C$8
+4,Publikasi,=RAB!F25,=C5/$C$8
+5,Juri dan mentor,=RAB!F29,=C6/$C$8
+6,Cadangan,=RAB!F32,=C7/$C$8
+Total,,=SUM(C2:C7),=SUM(D2:D7)`,
+  target: `No,Calon Sponsor,Kebutuhan,Nilai (Rp),Status,PIC,Catatan
+1,Koperasi kampus,Hadiah juara,18000000,Tertarik,Budi,Menunggu proposal dan RAB final
+2,Katering langganan himpunan,Konsumsi 24 jam,12000000,Dihubungi,Budi,Minta daftar menu dan jumlah porsi
+3,Pengelola gedung,Tempat dan perlengkapan,7500000,Menunggu balasan,Budi,Bersamaan dengan izin aula
+4,Percetakan dekat kampus,Publikasi,3500000,Dihubungi,Sari,Ditukar logo di poster
+5,Ikatan alumni,Juri dan mentor,3000000,Belum dihubungi,Rina,Termasuk satu mentor
+6,Kas himpunan,Cadangan,1000000,Belum dihubungi,Budi,
+Total,,,=SUM(D2:D7),,,`,
+};
+
 /** Project contoh: panitia yang menyiapkan hackathon. Tanggalnya relatif terhadap hari ini supaya jadwalnya selalu masuk akal. */
 export function createSample(id = "demo", owner?: Member): Project {
   const ago = (minutes: number) => Date.now() - minutes * 60_000;
@@ -350,6 +403,16 @@ export function createSample(id = "demo", owner?: Member): Project {
             body: "- Dana atau hadiah untuk juara\n- Satu mentor dari perusahaan\n- Kabar paling lambat dua minggu lagi",
             art: ["surat"],
           }),
+        ],
+      },
+      {
+        id: "rab",
+        name: "RAB hackathon",
+        type: "sheet",
+        units: [
+          official("rab", { heading: "RAB", body: budgetSheets.rab }),
+          official("ringkasan", { heading: "Ringkasan", body: budgetSheets.ringkasan }),
+          official("target", { heading: "Target sponsor", body: budgetSheets.target }),
         ],
       },
     ],

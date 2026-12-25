@@ -99,6 +99,7 @@ describe("alur agent", () => {
     ).toEqual([
       ["Proposal", 1],
       ["Slides sponsor", 1],
+      ["RAB hackathon", 0],
       ["Pengumuman", 1],
     ]);
     expect(p.outputs.at(-1)!.units[0].official).toBeNull();
@@ -466,7 +467,10 @@ describe("agent mengendalikan project", () => {
     expect(p.context[0]).toMatchObject({ text: "Baru", previous: { name: "Brief acara" } });
     const done = apply(p, "rina", { type: "run.confirm", runId: last(p).id, ok: true });
     expect(last(done).did!.some((d) => d.failed)).toBe(false);
-    expect(done).toMatchObject({ goal: "Baru", outputs: [{ name: "Proposal sponsor" }] });
+    expect(done).toMatchObject({
+      goal: "Baru",
+      outputs: [{ name: "Proposal sponsor" }, { name: "RAB hackathon" }],
+    });
     expect(done.sprints.find((s) => s.id === "s4")!.state).toBe("aktif");
   });
   test("perintah tanpa isi tidak mengubah apa-apa", () => {
@@ -613,7 +617,7 @@ test("menghapus dokumen melepas tugasnya, hanya oleh Ketua", () => {
   const p = createSample();
   expect(() => apply(p, "budi", { type: "output.delete", outputId: "proposal" })).toThrow("Hanya Ketua");
   const next = apply(p, "rina", { type: "output.delete", outputId: "proposal" });
-  expect(next.outputs).toHaveLength(1);
+  expect(next.outputs).toHaveLength(2);
   expect(next.tasks.some((t) => t.outputId === "proposal")).toBe(false);
   expect(next.tasks.find((t) => t.id === "t1")!.status).toBe("selesai");
 });

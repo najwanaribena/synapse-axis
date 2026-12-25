@@ -6,6 +6,10 @@ export interface Sheet {
 export type Value = number | string | boolean;
 export class FormulaError extends Error {}
 
+/** Rumus yang kurungnya belum ditutup: koma di dalamnya memisahkan isi rumus, bukan kolom. Agent sering lupa mengapitnya dengan kutip. */
+const isOpenFormula = (cell: string) =>
+  cell.trimStart().startsWith("=") && cell.split("(").length > cell.split(")").length;
+
 export function parseCsv(text: string, separator?: string): string[][] {
   const head = text.slice(0, text.search(/\r?\n|$/)).replace(/"[^"]*"/g, ""),
     count = (c: string) => head.split(c).length;
@@ -26,7 +30,7 @@ export function parseCsv(text: string, separator?: string): string[][] {
     } else if (c === '"' && !cell.trim()) {
       quoted = true;
       cell = "";
-    } else if (c === by) {
+    } else if (c === by && !isOpenFormula(cell)) {
       row.push(cell.trim());
       cell = "";
     } else if (c === "\n") {
@@ -37,8 +41,9 @@ export function parseCsv(text: string, separator?: string): string[][] {
   }
   if (cell || row.length) rows.push([...row, cell.trim()]);
   while (rows.length && rows.at(-1)!.every((x) => !x)) rows.pop();
-  const width = Math.max(0, ...rows.map((r) => r.length));
-  return rows.map((r) => [...r, ...Array<string>(width - r.length).fill("")]);
+  // Kolom kosong di ujung kanan dibuang.
+  const width = Math.max(0, ...rows.map((r) => r.findLastIndex((x) => x) + 1));
+  return rows.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ""));
 }
 export const toCsvText = (rows: string[][]) =>
   rows.map((r) => r.map((c) => (/[",\n\r]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(",")).join("\n");
@@ -386,20 +391,42 @@ export const formatOf = (header: string, raw = ""): Format =>
 const id = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }),
   percent = new Intl.NumberFormat("id-ID", { style: "percent", maximumFractionDigits: 1 }),
   plain = new Intl.NumberFormat("id-ID", { useGrouping: false, maximumFractionDigits: 4 });
-/** `45` di kolom persen berarti 45%, sedangkan `0.45` atau hasil bagi juga berarti 45%. */
-export const showValue = (v: Value, format: Format): string =>
+const date = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const isDate = (v: string) => /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+/** Kolom persen yang angkanya sudah dikali 100, misalnya 45, bukan 0.45. Dilihat per kolom supaya 0.8 di antaranya tetap 0,8%. */
+export const isWholePercent = (rows: string[][], values: Value[][] | (Value | FormulaError)[][], c: number) =>
+  rows.some((row, r) => {
+    const v = values[r][c];
+    return r > 0 && typeof v === "number" && Math.abs(v) > 1.000001 && !row[c].endsWith("%");
+  });
+export const showValue = (v: Value, format: Format, whole = false): string =>
   typeof v === "boolean"
     ? v
       ? "Ya"
       : "Tidak"
     : typeof v === "string"
-      ? v
+      ? isDate(v)
+        ? date.format(new Date(v))
+        : v
       : format === "uang"
         ? id.format(v)
         : format === "persen"
-          ? Math.abs(v) <= 1
-            ? percent.format(v)
-            : `${plain.format(v)}%`
+          ? percent.format(whole ? v / 100 : v)
           : plain.format(v);
 export const isTotalRow = (row: string[]) =>
   /^(grand |sub)?\s?(total|jumlah)\b/i.test(row.find((c) => c) ?? "");
+export const isSubtotalRow = (row: string[]) => /^sub/i.test(row.find((c) => c) ?? "");
+/** Judul kelompok di tengah tabel, misalnya "A. Acara": hanya satu sel di awal baris yang terisi. */
+export const isGroupRow = (row: string[]) =>
+  row.length > 2 &&
+  row.filter((c) => c).length === 1 &&
+  !!(row[0] || row[1]) &&
+  !isTotalRow(row) &&
+  /^[^=]*\p{L}/u.test(row[0] || row[1]);
+/** Kolom nomor urut. */
+export const isIndexColumn = (header: string) => /^(no|nomor|#)\.?$/i.test(header);

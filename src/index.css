@@ -1768,31 +1768,38 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
+  font-size: 0.9375rem;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
+  --line: color-mix(in srgb, var(--border) 70%, transparent);
+  --soft: light-dark(#edf1fc, #30364d);
+  --soft-line: light-dark(#c9d3f2, #4c5678);
+  --soft-ink: light-dark(#33437c, #c9d2f5);
 }
 .grid-table :is(th, td) {
-  padding: 0.45em 0.8em;
-  border-bottom: 1px solid var(--border);
-  border-right: 1px solid var(--border);
+  padding: 0.65em 1em;
+  border-bottom: 1px solid var(--line);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
   min-width: 5rem;
   max-width: 24rem;
 }
-.grid-table thead th {
+.grid-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.grid-table thead :is(th, td) {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--muted);
+}
+.grid-table thead tr:last-child > :is(th, td) {
+  background: var(--soft);
+  color: var(--soft-ink);
+  border-bottom-color: var(--soft-line);
   font-weight: 600;
 }
-.grid-table .letters ~ tr :is(th, td) {
+.grid-table .letters ~ tr > :is(th, td) {
   top: 1.7rem;
-  position: sticky;
-  z-index: 1;
-  background: var(--muted);
 }
 .grid-table .letters th {
   height: 1.7rem;
@@ -1802,11 +1809,12 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   font-weight: 400;
   font-size: 0.75rem;
   color: var(--muted-foreground);
+  background: var(--muted);
 }
 .grid-table .no,
 .grid-table .letters th:first-child {
-  min-width: 2.5rem;
-  width: 2.5rem;
+  min-width: 2.75rem;
+  width: 2.75rem;
   padding-inline: 0.4em;
   text-align: center;
   font-size: 0.75rem;
@@ -1814,20 +1822,116 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
   background: var(--muted);
   user-select: none;
 }
+.grid-table .index {
+  min-width: 3.25rem;
+  width: 3.25rem;
+  text-align: center;
+}
+.grid-table tbody .index {
+  color: var(--muted-foreground);
+}
 .grid-table .number {
   text-align: right;
   white-space: nowrap;
 }
-.grid-table .total td:not(.no) {
+.grid-table .long {
+  min-width: 13rem;
+}
+@media (width < 40rem) {
+  .grid-table {
+    font-size: 0.875rem;
+  }
+  .grid-table :is(th, td) {
+    padding-inline: 0.7em;
+  }
+  .grid-table .long {
+    min-width: 9rem;
+  }
+}
+.grid-table :is(.subtotal, .total) .index {
+  color: inherit;
+}
+.grid-table tbody .name {
+  font-weight: 500;
+}
+.grid-table tbody tr:hover td:not(.no) {
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+.grid-table .group td:not(.no),
+.grid-table .group:hover td:not(.no) {
   font-weight: 600;
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  color: var(--soft-ink);
+  background: color-mix(in srgb, var(--soft) 45%, transparent);
+}
+.grid-table .subtotal td:not(.no) {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.grid-table .total td:not(.no),
+.grid-table .total:hover td:not(.no) {
+  font-weight: 700;
+  border-top: 1px solid var(--soft-line);
+  background: var(--soft);
+  color: var(--soft-ink);
+}
+.grid-table .label {
+  display: inline-block;
+  padding: 0.1em 0.7em;
+  border-radius: 99px;
+  font-size: 0.8125em;
+  font-weight: 500;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: var(--tag-gray);
+  color: var(--tag-gray-ink);
+}
+.grid-table .label.blue {
+  background: var(--tag-blue);
+  color: var(--tag-blue-ink);
+}
+.grid-table .label.green {
+  background: var(--tag-green);
+  color: var(--tag-green-ink);
+}
+.grid-table .label.red {
+  background: var(--tag-red);
+  color: var(--tag-red-ink);
+}
+.grid-table .label.amber {
+  background: light-dark(#fdeecb, #46361a);
+  color: light-dark(#7a4a05, #f3cd86);
+}
+.grid-table .label.pink {
+  background: light-dark(#fde6f0, #47223a);
+  color: light-dark(#a01f5c, #ffaed2);
+}
+.grid-table .label.violet {
+  background: light-dark(#ece6fe, #342a5c);
+  color: light-dark(#5a34bd, #cdbdff);
+}
+/* Persen: angkanya di kanan, bagiannya terlihat sebagai batang. */
+.grid-table .share {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  width: 100%;
+  min-width: 7rem;
+  padding: 0.05em 0.5em;
+}
+.grid-table .share > span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: 0.3em;
+  background: light-dark(#dbe3fa, #3f4a72);
 }
 .grid-table .failed {
   color: var(--destructive);
 }
 .grid-table .changed {
-  background: var(--tag-green);
-  color: var(--tag-green-ink);
+  background: var(--tag-green) !important;
+  color: var(--tag-green-ink) !important;
 }
 .grid-table del {
   display: block;
@@ -1836,20 +1940,21 @@ button[aria-pressed="true"] > .face .face-calm:not(:only-child) {
 @media print {
   .print-sheet .grid-table {
     font-size: 9.5pt;
-    border: 1px solid #d5d7df;
-    border-width: 1px 0 0 1px;
+    --line: #dfe1e9;
+    border: 1px solid #dfe1e9;
+  }
+  .print-sheet .grid-table .total {
+    break-before: avoid;
+  }
+  .print-sheet .grid-table .group {
+    break-after: avoid;
   }
   .print-sheet .grid-table :is(th, td) {
     min-width: 0;
-    border-color: #d5d7df;
+    padding: 0.32em 0.9em;
   }
   .print-sheet .grid-table thead th {
     position: static;
-    background: #1f3df0;
-    color: #fff;
-  }
-  .print-sheet .grid-table .total td {
-    background: #eef1ff;
   }
   .print-sheet section.letter {
     margin-top: 1.4em;
