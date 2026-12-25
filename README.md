@@ -92,6 +92,8 @@ flowchart LR
 | --- | --- |
 | ![Percakapan dengan agent](docs/gambar/agent.webp) | ![Draf menunggu persetujuan](docs/gambar/draf.webp) |
 
+![Papan tugas, dengan agent sebagai penanggung jawab seperti anggota lain](docs/gambar/tugas.webp)
+
 ## 6. Menjalankan Karya
 
 Diperlukan [Bun](https://bun.sh) 1.3 atau yang lebih baru.
@@ -139,7 +141,7 @@ Diuji pada 25 Desember 2026 dengan Google Chrome. Ukuran HP memakai layar tiruan
 - **Website yang sudah di-deploy:** <https://synapse.bohonpiner.site>
 - **Repository source code:** <https://github.com/najwanaribena/synapse-axis>
 - **Video demo (maksimal 3 menit):** <https://drive.google.com/file/d/1zPVf-EZnwaXD64rUeGAv3p46AEl-4OYe/view?usp=sharing>
-- **Dokumen ringkasan PDF:** `Ringkasan-Karya-Synapse.pdf`, dikirim lewat formulir pengumpulan
+- **Dokumen ringkasan PDF (5 halaman):** <https://drive.google.com/file/d/15lZ2ep5xEdnA3k2wLjUjw0fw_NmfNo-o/view?usp=sharing>
 
 ## 9. Akun Demonstrasi untuk Juri
 
